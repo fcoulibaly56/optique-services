@@ -5,11 +5,13 @@
 
 @section('content')
 @php
-     $coverPath = 'images/montures/catalogue-cover.jpg';
+    $coverPath = 'images/montures/catalogue-cover.jpg';
     $coverImage = is_file(public_path($coverPath)) ? asset($coverPath) : ($montures[0]['url'] ?? null);
     $contactUrl = \Illuminate\Support\Facades\Route::has('contact') ? route('contact') : url('/#contact');
+    $appointmentBase = \Illuminate\Support\Facades\Route::has('appointment.create') ? route('appointment.create') : url('/#contact');
 @endphp
 
+{{-- Section héro --}}
 <section class="relative isolate overflow-hidden bg-[#fbf8f6]">
     <div class="pointer-events-none absolute -right-20 -top-24 -z-10 h-80 w-80 rounded-full bg-[#f1deda]/70 blur-3xl sm:h-[30rem] sm:w-[30rem]" aria-hidden="true"></div>
     <div class="mx-auto grid max-w-7xl items-center gap-8 px-4 py-8 sm:px-6 sm:py-12 lg:grid-cols-[1.05fr_.95fr] lg:px-8 lg:py-16">
@@ -57,6 +59,7 @@
         <p class="text-xs text-optique-gray" data-product-count aria-live="polite">{{ count($montures) }} modèle(s)</p>
     </div>
 
+    {{-- Filtres --}}
     <div class="mt-6 flex flex-col gap-4 sm:mt-8 lg:flex-row lg:items-center lg:justify-between" data-reveal>
         <div class="flex gap-2 overflow-x-auto pb-2" role="group" aria-label="Filtrer les montures">
             @foreach($montureFilters as $filter)
@@ -72,7 +75,7 @@
 
     @if(count($montures))
         <div class="mt-5 grid grid-cols-2 gap-3 sm:mt-7 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
-                       @foreach($montures as $index => $monture)
+            @foreach($montures as $index => $monture)
                 @php
                     $montureName = $monture['name'] ?? 'Monture ' . str_pad((string) ($index + 1), 2, '0', STR_PAD_LEFT);
                     $photoName = basename($monture['image'] ?? '');
@@ -85,27 +88,91 @@
                         'title' => $montureName,
                         'note'  => $monture['note'] ?? '',
                     ], JSON_UNESCAPED_UNICODE);
+
+                    $productId = $monture['product_id'] ?? null;
+
+                    // URL vers la page de détail du produit (pour acheter)
+                    $productDetailUrl = $productId ? route('products.show', $productId) : null;
+
+                    // URL du RDV (pour essayer)
+                    $frameAppointmentUrl = $productId
+                        ? $appointmentBase . '?motive=essayage&product_id=' . $productId
+                        : $appointmentBase . '?motive=essayage&frame_name=' . urlencode($montureName);
+
+                    $stockStatus = $monture['stock_status'] ?? 'not_linked';
+                    $hasPrice = in_array($monture['price_mode'] ?? '', ['fixed', 'from']) && !empty($monture['price']);
                 @endphp
-                <article data-category-card="{{ implode(' ', $filterKeys) }}" data-search="{{ $searchText }}" data-reveal class="group overflow-hidden rounded-2xl border border-optique-border bg-white transition duration-300 hover:-translate-y-1 hover:border-[#e7c5be] hover:shadow-xl hover:shadow-[#593b35]/[.08] sm:rounded-3xl">
+                <article data-category-card="{{ implode(' ', $filterKeys) }}" data-search="{{ $searchText }}" data-reveal class="group overflow-hidden rounded-2xl border border-optique-border bg-white transition duration-300 hover:-translate-y-1 hover:border-[#e7c5be] hover:shadow-xl hover:shadow-[#593b35]/[.08] sm:rounded-3xl flex flex-col">
                     <div class="relative aspect-[4/3] overflow-hidden bg-[#f5f1ef] p-4 sm:p-6 @if($photoUrl) cursor-zoom-in @endif" @if($photoUrl) data-lightbox="{{ $lightbox }}" @endif>
                         @if($photoUrl)
                             <img src="{{ $photoUrl }}" alt="{{ $montureName }} — photo du magasin" loading="lazy" decoding="async" class="h-full w-full object-contain transition duration-700 group-hover:scale-[1.04]" onerror="this.style.display='none';this.nextElementSibling.style.display='grid';">
-                            <div style="display:none" class="absolute inset-0 place-items-center bg-gradient-to-br from-[#f8f2ef] via-[#eee5e1] to-[#faf8f6]"><div class="text-center"><span class="text-optique-red" aria-hidden="true">◎</span><p class="mt-2 text-[10px] text-optique-gray">Photo introuvable : {{ $photoName }}</p></div></div>
+                            <div style="display:none" class="absolute inset-0 place-items-center bg-gradient-to-br from-[#f8f2ef] via-[#eee5e1] to-[#faf8f6]"><div class="text-center"><span class="text-optique-red" aria-hidden="true">◎</span></div></div>
                         @else
-                            <div class="absolute inset-0 grid place-items-center bg-gradient-to-br from-[#f8f2ef] via-[#eee5e1] to-[#faf8f6] p-4 text-center"><div><span class="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-white text-xl text-optique-red" aria-hidden="true">◎</span><p class="mt-3 text-[10px] font-semibold uppercase tracking-[.13em] text-optique-gray">Photo à ajouter</p><p class="mt-1 text-[10px] text-optique-gray">{{ $photoName }}</p></div></div>
+                            <div class="absolute inset-0 grid place-items-center bg-gradient-to-br from-[#f8f2ef] via-[#eee5e1] to-[#faf8f6] p-4 text-center">
+                                <div>
+                                    <svg class="mx-auto h-12 w-12 text-[#9e645e]/50" viewBox="0 0 64 40" fill="none" stroke="currentColor" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 19c1-7 5-11 13-11h9c6 0 8 3 9 8 1-5 3-8 9-8h5c8 0 12 4 13 11-1 9-5 13-13 13-7 0-11-5-13-13-2 8-6 13-13 13C8 32 4 28 3 19Z"/>
+                                        <path stroke-linecap="round" stroke-width="2" d="M25 9c2-3 4-4 9-4s7 1 9 4"/>
+                                    </svg>
+                                </div>
+                            </div>
                         @endif
+
                         <span class="absolute right-3 top-3 rounded-full border border-white/80 bg-white/90 px-2.5 py-1 text-[9px] font-bold uppercase tracking-[.1em] text-optique-gray shadow-sm backdrop-blur sm:right-4 sm:top-4 sm:text-[10px]">{{ count($filterLabels) ? implode(' · ', $filterLabels) : 'Collection' }}</span>
+
+                        {{-- BADGE STOCK --}}
+                        @if($stockStatus === 'in_stock')
+                            <span class="absolute left-3 top-3 rounded-full bg-emerald-100/90 px-2.5 py-1 text-[9px] font-bold text-emerald-800 shadow-sm backdrop-blur sm:left-4 sm:top-4">En stock</span>
+                        @elseif($stockStatus === 'low_stock')
+                            <span class="absolute left-3 top-3 rounded-full bg-amber-100/90 px-2.5 py-1 text-[9px] font-bold text-amber-800 shadow-sm backdrop-blur sm:left-4 sm:top-4">Stock faible</span>
+                        @elseif($stockStatus === 'out_of_stock')
+                            <span class="absolute left-3 top-3 rounded-full bg-red-100/90 px-2.5 py-1 text-[9px] font-bold text-red-800 shadow-sm backdrop-blur sm:left-4 sm:top-4">Sur commande</span>
+                        @endif
                     </div>
-                    <div class="p-3.5 sm:p-5">
-                        <h3 class="font-serif text-base text-optique-text sm:text-lg">{{ $montureName }}</h3>
-                        <p class="mt-1 text-xs leading-5 text-optique-gray">{{ $monture['note'] ?: 'Essayage et disponibilité à confirmer en boutique.' }}</p>
-                        <div class="mt-4 flex items-center justify-between border-t border-optique-border pt-3">
-                            <span class="text-[10px] font-medium uppercase tracking-[.12em] text-optique-gray">Infos en boutique</span>
-                            @if($photoUrl)
-                                <button type="button" data-lightbox="{{ $lightbox }}" class="text-xs font-semibold text-optique-red transition hover:underline">Agrandir ⤢</button>
-                            @else
-                                <a href="{{ $contactUrl }}" class="text-xs font-semibold text-optique-red transition hover:underline">Nous contacter →</a>
+
+                    <div class="p-3.5 sm:p-5 flex-1 flex flex-col">
+                        {{-- Si le produit existe, on rend le titre cliquable --}}
+                        @if($productDetailUrl)
+                            <a href="{{ $productDetailUrl }}" class="block hover:text-optique-red transition">
+                                <h3 class="font-serif text-base text-optique-text sm:text-lg leading-tight">{{ $montureName }}</h3>
+                            </a>
+                        @else
+                            <h3 class="font-serif text-base text-optique-text sm:text-lg leading-tight">{{ $montureName }}</h3>
+                        @endif
+
+                        <p class="mt-1 text-xs leading-5 text-optique-gray line-clamp-2">{{ $monture['note'] ?: 'Essayage et disponibilité à confirmer en boutique.' }}</p>
+
+                        {{-- PRIX --}}
+                        @if($hasPrice)
+                            <p class="mt-2 text-sm font-bold text-optique-text">
+                                @if($monture['price_mode'] === 'from') Dès @endif
+                                {{ number_format((float) $monture['price'], 0, ',', ' ') }} FCFA
+                            </p>
+                        @endif
+
+                        {{-- BOUTONS --}}
+                        <div class="mt-auto pt-3">
+                            @if($productDetailUrl)
+                                {{-- Bouton "Voir le produit" (pour l'achat) --}}
+                                <a href="{{ $productDetailUrl }}" class="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-full bg-gray-900 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-gray-800 mb-2">
+                                    Voir le produit 
+                                </a>
                             @endif
+
+                            {{-- Bouton "Essayer" (pour le RDV) --}}
+                            <a href="{{ $frameAppointmentUrl }}"
+                               class="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-full bg-optique-red px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-optique-redhover">
+                                Essayer cette monture <span aria-hidden="true">→</span>
+                            </a>
+
+                            <div class="mt-3 flex items-center justify-between border-t border-optique-border pt-3">
+                                <span class="text-[10px] font-medium uppercase tracking-[.12em] text-optique-gray">Infos en boutique</span>
+                                @if($photoUrl)
+                                    <button type="button" data-lightbox="{{ $lightbox }}" class="text-xs font-semibold text-optique-red transition hover:underline">Agrandir ⤢</button>
+                                @else
+                                    <a href="{{ $contactUrl }}" class="text-xs font-semibold text-optique-red transition hover:underline">Nous contacter →</a>
+                                @endif
+                            </div>
                         </div>
                     </div>
                 </article>
@@ -123,3 +190,63 @@
 </section>
 @include('public._lightbox')
 @endsection
+
+@push('scripts')
+<script>
+(() => {
+    // Script de filtrage
+    const cards = document.querySelectorAll('[data-category-card]');
+    const filterButtons = document.querySelectorAll('[data-category-filter]');
+    const searchInput = document.querySelector('[data-product-search]');
+    const countDisplay = document.querySelector('[data-product-count]');
+    const emptyState = document.querySelector('[data-product-empty]');
+    let activeFilter = 'all';
+
+    const updateVisibility = () => {
+        let visibleCount = 0;
+        const searchTerm = searchInput ? searchInput.value.toLowerCase() : '';
+
+        cards.forEach(card => {
+            const categories = card.dataset.categoryCard.split(' ');
+            const searchText = (card.dataset.search || '').toLowerCase();
+
+            const matchesFilter = activeFilter === 'all' || categories.includes(activeFilter);
+            const matchesSearch = searchText.includes(searchTerm);
+
+            if (matchesFilter && matchesSearch) {
+                card.style.display = '';
+                visibleCount++;
+            } else {
+                card.style.display = 'none';
+            }
+        });
+
+        if (countDisplay) countDisplay.textContent = `${visibleCount} modèle(s)`;
+        if (emptyState) emptyState.hidden = visibleCount > 0;
+    };
+
+    filterButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+            filterButtons.forEach(b => b.setAttribute('aria-pressed', 'false'));
+            btn.setAttribute('aria-pressed', 'true');
+            activeFilter = btn.dataset.categoryFilter;
+            updateVisibility();
+        });
+    });
+
+    if (searchInput) {
+        searchInput.addEventListener('input', updateVisibility);
+    }
+
+    const resetBtn = document.querySelector('[data-reset-products]');
+    if (resetBtn) {
+        resetBtn.addEventListener('click', () => {
+            if (searchInput) searchInput.value = '';
+            activeFilter = 'all';
+            filterButtons.forEach(b => b.setAttribute('aria-pressed', b.dataset.categoryFilter === 'all' ? 'true' : 'false'));
+            updateVisibility();
+        });
+    }
+})();
+</script>
+@endpush

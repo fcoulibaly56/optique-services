@@ -17,10 +17,11 @@ class GalleryItemRequest extends FormRequest
             'name'         => ['required', 'string', 'max:255'],
             'note'         => ['nullable', 'string', 'max:255'],
             'position'     => ['nullable', 'integer', 'min:0', 'max:9999'],
+            'product_id'  => ['nullable', 'exists:products,id'],
+            'is_featured' => ['nullable', 'boolean'],
             'is_visible'   => ['boolean'],
             'categories'   => ['nullable', 'array'],
             'categories.*' => ['integer', 'exists:categories,id'],
-            // La photo est obligatoire à la création (POST), facultative à la modification (PUT)
             'image'        => [$this->isMethod('post') ? 'required' : 'nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
         ];
     }
@@ -31,6 +32,10 @@ class GalleryItemRequest extends FormRequest
             'name'     => 'nom',
             'note'     => 'description courte',
             'position' => 'position',
+            'product_id' => 'produit',
+            'is_featured' => 'mis en avant',
+            'is_visible' => 'visible',
+            'categories' => 'catégories',
             'image'    => 'photo',
         ];
     }

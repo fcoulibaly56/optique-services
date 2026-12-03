@@ -1,83 +1,90 @@
 @php
-    $input = 'w-full rounded-xl border-optique-border text-sm focus:border-optique-red focus:ring-optique-red';
-    $label = 'block text-sm font-medium text-optique-text mb-1';
-    $selected = array_map('intval', old('categories', $galleryItem->exists ? $galleryItem->categories->pluck('id')->all() : []));
+    $isEdit = isset($galleryItem) && $galleryItem->exists;
 @endphp
 
-<form method="POST" action="{{ $action }}" enctype="multipart/form-data"
-      class="bg-white border border-optique-border rounded-2xl p-5 md:p-8 space-y-6">
+<form action="{{ $action }}" method="POST" enctype="multipart/form-data" class="space-y-6 bg-white p-6 rounded-xl shadow-sm border border-gray-200">
     @csrf
-    @isset($method) @method($method) @endisset
+    @if($isEdit)
+        @method('PUT')
+    @endif
 
-    {{-- Photo --}}
-    <div x-data="{ preview: @js($galleryItem->image_path ? $galleryItem->image_url : null) }">
-        <label class="{{ $label }}">Photo {{ $galleryItem->exists ? '' : '*' }}</label>
-        <div class="flex flex-col sm:flex-row sm:items-center gap-4">
-            <div class="w-full sm:w-48 aspect-[4/3] rounded-2xl bg-[#F5F1EF] border border-optique-border overflow-hidden flex items-center justify-center">
-                <img x-show="preview" :src="preview" alt="Aperçu" class="w-full h-full object-contain p-2">
-                <span x-show="!preview" class="text-xs text-gray-400">Aucune photo</span>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <!-- Colonne Infos -->
+        <div class="space-y-4">
+            <div>
+                <label class="block text-sm font-medium mb-1">Nom de la photo *</label>
+                <input type="text" name="name" value="{{ old('name', $galleryItem->name ?? '') }}" required class="w-full rounded-md border-gray-300 text-sm focus:ring-optique-red focus:border-optique-red">
+                @error('name')<p class="text-xs text-red-600 mt-1">{{ $message }}</p>@enderror
             </div>
-            <div class="space-y-2">
-                <input type="file" name="image" accept="image/png,image/jpeg,image/webp"
-                       @change="const f = $event.target.files[0]; if (f) { preview = URL.createObjectURL(f) }"
-                       class="block text-sm text-optique-gray file:mr-3 file:rounded-lg file:border-0 file:bg-red-50 file:px-4 file:py-2 file:text-optique-red">
-                <p class="text-xs text-optique-gray">JPG, PNG ou WebP — 5 Mo maximum.
-                    @if ($galleryItem->exists) Laissez vide pour garder la photo actuelle. @endif
-                </p>
+
+            <div>
+                <label class="block text-sm font-medium mb-1">Lier à un produit (Optionnel)</label>
+                <select name="product_id" class="w-full rounded-md border-gray-300 text-sm focus:ring-optique-red focus:border-optique-red">
+                    <option value="">-- Photo d'ambiance (aucun produit lié) --</option>
+                    @foreach($products as $prod)
+                        <option value="{{ $prod->id }}" @selected(old('product_id', $galleryItem->product_id ?? '') == $prod->id)>
+                            {{ $prod->reference ? $prod->reference . ' - ' : '' }}{{ $prod->name }}
+                            ({{ number_format($prod->price, 0, ',', ' ') }} FCFA)
+                        </option>
+                    @endforeach
+                </select>
+                <p class="text-[11px] text-gray-500 mt-1">Si lié, la photo affichera le prix, la référence et le stock du produit sur le site public.</p>
+                @error('product_id')<p class="text-xs text-red-600 mt-1">{{ $message }}</p>@enderror
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium mb-1">Note / Description</label>
+                <textarea name="note" rows="3" class="w-full rounded-md border-gray-300 text-sm focus:ring-optique-red focus:border-optique-red">{{ old('note', $galleryItem->note ?? '') }}</textarea>
+            </div>
+
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium mb-1">Position d'affichage</label>
+                    <input type="number" name="position" value="{{ old('position', $galleryItem->position ?? 0) }}" class="w-full rounded-md border-gray-300 text-sm">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1">Image (Fichier) {{ $isEdit ? '(Laisser vide pour garder)' : '*' }}</label>
+                    <input type="file" name="image" accept="image/*" class="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-optique-red/10 file:text-optique-red hover:file:bg-optique-red/20">
+                    @if($isEdit && $galleryItem->image_path)
+                        <img src="{{ $galleryItem->image_url }}" class="mt-2 h-16 w-16 object-cover rounded-md border">
+                    @endif
+                    @error('image')<p class="text-xs text-red-600 mt-1">{{ $message }}</p>@enderror
+                </div>
             </div>
         </div>
-        @error('image') <p class="text-xs text-red-600 mt-1">{{ $message }}</p> @enderror
-    </div>
 
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-        <div>
-            <label class="{{ $label }}">Nom *</label>
-            <input type="text" name="name" value="{{ old('name', $galleryItem->name) }}" class="{{ $input }}">
-            @error('name') <p class="text-xs text-red-600 mt-1">{{ $message }}</p> @enderror
-        </div>
+        <!-- Colonne Catégories & Options -->
+        <div class="space-y-4">
+            <div>
+                <label class="block text-sm font-medium mb-2">Catégories (Filtres publics)</label>
+                <div class="space-y-2 max-h-48 overflow-y-auto border rounded-md p-3 bg-gray-50">
+                    @foreach($categories as $cat)
+                        <label class="flex items-center gap-2 text-sm cursor-pointer">
+                            <input type="checkbox" name="categories[]" value="{{ $cat->id }}"
+                                @checked(in_array($cat->id, old('categories', $isEdit ? $galleryItem->categories->pluck('id')->toArray() : [])))
+                                class="rounded text-optique-red focus:ring-optique-red">
+                            {{ $cat->name }}
+                        </label>
+                    @endforeach
+                </div>
+            </div>
 
-        <div>
-            <label class="{{ $label }}">Position (ordre d'affichage)</label>
-            <input type="number" min="0" name="position" value="{{ old('position', $galleryItem->position) }}" class="{{ $input }}">
-            @error('position') <p class="text-xs text-red-600 mt-1">{{ $message }}</p> @enderror
-        </div>
-
-        <div class="md:col-span-2">
-            <label class="{{ $label }}">Description courte</label>
-            <input type="text" name="note" value="{{ old('note', $galleryItem->note) }}"
-                   placeholder="ex : Confort au quotidien." class="{{ $input }}">
-            @error('note') <p class="text-xs text-red-600 mt-1">{{ $message }}</p> @enderror
-        </div>
-    </div>
-
-    {{-- Catégories --}}
-    <div>
-        <label class="{{ $label }}">Catégories (filtres du site)</label>
-        <div class="flex flex-wrap gap-2">
-            @foreach ($categories as $category)
-                <label class="cursor-pointer">
-                    <input type="checkbox" name="categories[]" value="{{ $category->id }}" class="peer sr-only"
-                           @checked(in_array($category->id, $selected, true))>
-                    <span class="inline-block px-3.5 py-2 text-sm rounded-full border border-optique-border bg-white text-optique-gray transition
-                                 peer-checked:bg-optique-red peer-checked:border-optique-red peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-optique-red">
-                        {{ $category->name }}
-                    </span>
+            <div class="space-y-3 border-t pt-4">
+                <label class="flex items-center gap-2 text-sm font-medium cursor-pointer">
+                    <input type="checkbox" name="is_visible" value="1" @checked(old('is_visible', $galleryItem->is_visible ?? true)) class="rounded text-optique-red focus:ring-optique-red">
+                    Visible sur le site public
                 </label>
-            @endforeach
+                <label class="flex items-center gap-2 text-sm font-medium cursor-pointer">
+                    <input type="checkbox" name="is_featured" value="1" @checked(old('is_featured', $galleryItem->is_featured ?? false)) class="rounded text-optique-red focus:ring-optique-red">
+                    Mettre en avant (Coup de cœur)
+                </label>
+            </div>
         </div>
-        @error('categories.*') <p class="text-xs text-red-600 mt-1">{{ $message }}</p> @enderror
     </div>
 
-    <label class="flex items-center gap-2 text-sm text-optique-text">
-        <input type="hidden" name="is_visible" value="0">
-        <input type="checkbox" name="is_visible" value="1" @checked(old('is_visible', $galleryItem->is_visible))
-               class="rounded border-gray-300 text-optique-red focus:ring-optique-red">
-        Visible sur le site public
-    </label>
-
-    <div class="flex flex-col-reverse sm:flex-row sm:justify-end gap-3 pt-4 border-t border-optique-border">
-        <a href="{{ route('superadmin.gallery.index') }}"
-           class="px-5 py-3 text-sm text-center text-optique-gray bg-gray-50 rounded-xl hover:bg-gray-100">Annuler</a>
-        <button type="submit" class="px-6 py-3 text-sm font-medium text-white bg-optique-red rounded-xl hover:opacity-90">Enregistrer</button>
+    <div class="flex justify-end border-t pt-4">
+        <button type="submit" class="bg-[#A33B36] text-white px-6 py-2.5 rounded-md text-sm font-semibold hover:bg-[#8F302C] transition">
+            Enregistrer
+        </button>
     </div>
 </form>

@@ -6,7 +6,6 @@
 <div class="py-6 px-4 sm:px-6 lg:px-8 bg-[#F9F8F6] min-h-screen">
     <div class="max-w-4xl mx-auto">
 
-        <!-- En-tête & Actions -->
         <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
             <div>
                 <a href="{{ route('admin.orders.index') }}" class="text-gray-500 hover:text-[#A33B36] text-sm flex items-center gap-1 mb-2">
@@ -21,10 +20,8 @@
             </div>
         </div>
 
-        <!-- Le Document -->
         <div class="bg-white shadow-lg rounded-xl overflow-hidden border border-gray-200 p-6 sm:p-8">
 
-            <!-- En-tête Fiche -->
             <div class="flex justify-between items-start border-b pb-4 mb-6">
                 <div>
                     <h2 class="text-lg font-serif font-bold text-[#A33B36]">Optique Services</h2>
@@ -36,7 +33,6 @@
                 </div>
             </div>
 
-            <!-- Infos Client -->
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8 text-sm">
                 <div class="space-y-2">
                     <p><span class="text-gray-500 w-32 inline-block">Nom :</span> <strong>{{ $order->customer->last_name }}</strong></p>
@@ -46,15 +42,15 @@
                 <div class="space-y-2">
                     <p><span class="text-gray-500 w-32 inline-block">Profession :</span> {{ $order->customer->profession ?? '-' }}</p>
                     <p><span class="text-gray-500 w-32 inline-block">Adresse :</span> {{ $order->customer->address ?? '-' }}</p>
-                    <p><span class="text-gray-500 w-32 inline-block">Assurance (P.E.C) :</span> <strong>{{ $order->insurance->name ?? 'Aucune' }}</strong></p>
+                    {{-- C'EST ICI QUE LE P.E.C A ÉTÉ RETIRÉ --}}
+                    <p><span class="text-gray-500 w-32 inline-block">Assurance :</span> <strong>{{ $order->insurance->name ?? 'Aucune' }}</strong></p>
                 </div>
             </div>
 
-            <!-- Ordonnance -->
             <div class="mb-8">
                 <h3 class="font-bold text-gray-700 border-b pb-2 mb-2">Ordonnance</h3>
                 <div class="grid grid-cols-2 gap-4 text-sm mb-4">
-                    <p><span class="text-gray-500">Date :</span> {{ $order->prescription->prescription_date ?? '-' }}</p>
+                    <p><span class="text-gray-500">Date :</span> {{ $order->prescription->prescription_date ? $order->prescription->prescription_date->format('d/m/Y') : '-' }}</p>
                     <p><span class="text-gray-500">Médecin :</span> {{ $order->prescription->doctor_name ?? '-' }}</p>
                 </div>
 
@@ -67,7 +63,8 @@
                                 <th class="border p-2">CYL</th>
                                 <th class="border p-2">AXE</th>
                                 <th class="border p-2">ADD</th>
-                                <th class="border p-2">E.P</th>
+                                <th class="border p-2">EIP</th>
+                                <th class="border p-2">II</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -77,7 +74,8 @@
                                 <td class="border p-2 text-center">{{ $order->prescription->od_cyl ?? '-' }}</td>
                                 <td class="border p-2 text-center">{{ $order->prescription->od_axis ?? '-' }}</td>
                                 <td class="border p-2 text-center">{{ $order->prescription->od_add ?? '-' }}</td>
-                                <td class="border p-2 text-center">{{ $order->prescription->od_ep ?? '-' }}</td>
+                                <td class="border p-2 text-center">{{ $order->prescription->od_eip ?? '-' }}</td>
+                                <td class="border p-2 text-center">{{ $order->prescription->od_ii ?? '-' }}</td>
                             </tr>
                             <tr>
                                 <td class="border p-2 font-bold bg-gray-50">OG</td>
@@ -85,20 +83,20 @@
                                 <td class="border p-2 text-center">{{ $order->prescription->og_cyl ?? '-' }}</td>
                                 <td class="border p-2 text-center">{{ $order->prescription->og_axis ?? '-' }}</td>
                                 <td class="border p-2 text-center">{{ $order->prescription->og_add ?? '-' }}</td>
-                                <td class="border p-2 text-center">{{ $order->prescription->og_ep ?? '-' }}</td>
+                                <td class="border p-2 text-center">{{ $order->prescription->og_eip ?? '-' }}</td>
+                                <td class="border p-2 text-center">{{ $order->prescription->og_ii ?? '-' }}</td>
                             </tr>
                         </tbody>
                     </table>
-                                    <div class="mt-2 text-sm">
-                    <span class="text-gray-500">Type de Verres :</span> <strong>{{ $order->prescription->lens_type ?? '-' }}</strong>
-                </div>
+                    <div class="mt-2 text-sm">
+                        <span class="text-gray-500">Type de Verres :</span> <strong>{{ $order->prescription->lens_type ?? '-' }}</strong>
+                    </div>
                 </div>
             </div>
 
-            <!-- Facturation -->
             <div class="grid grid-cols-1 md:grid-cols-2 gap-8 border-t pt-6">
                 <div class="space-y-2 text-sm">
-                    <p><span class="text-gray-500">Réf. Monture :</span> {{ $order->frame_reference ?? '-' }}</p>
+                    <p><span class="text-gray-500">Réf. Monture :</span> <strong>{{ $order->frame_reference ?? '-' }}</strong></p>
                 </div>
                 <div class="space-y-2 text-sm">
                     <div class="flex justify-between border-b pb-1">
@@ -124,7 +122,6 @@
                 </div>
             </div>
 
-            <!-- Paiements & Statut -->
             <div class="mt-6 pt-4 border-t border-dashed flex flex-col sm:flex-row justify-between items-start sm:items-end text-sm gap-4">
                 <div class="space-y-1">
                     <p><span class="text-gray-500 font-medium">Acompte :</span> {{ number_format($order->deposit_amount, 0, ',', ' ') }} FCFA</p>
@@ -136,7 +133,7 @@
                 </div>
             </div>
         </div>
-        <!-- Formulaire de mise à jour du statut -->
+
         <div class="mt-6 bg-white p-6 rounded-xl shadow-sm border border-gray-200">
             <h3 class="font-bold text-gray-800 mb-3">Mettre à jour le statut de la commande</h3>
             <form action="{{ route('admin.orders.update-status', $order) }}" method="POST" class="flex flex-col sm:flex-row gap-3">

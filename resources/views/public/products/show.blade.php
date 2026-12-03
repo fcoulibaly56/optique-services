@@ -6,14 +6,11 @@
 @section('content')
 @php
     $categoryName = $product->category->name ?? 'Monture';
-    $rawImage = $product->image ?? $product->image_path ?? null;
-    $productImage = $rawImage
-        ? (\Illuminate\Support\Str::startsWith($rawImage, ['http://', 'https://'])
-            ? $rawImage
-            : \Illuminate\Support\Facades\Storage::url($rawImage))
-        : null;
+    // ✅ On utilise l'accesseur du modèle qui gère : image directe → galerie liée
+    $productImage = $product->image_url;
+
     $appointmentUrl = \Illuminate\Support\Facades\Route::has('appointment.create')
-        ? route('appointment.create', ['motive' => 'essayage'])
+        ? route('appointment.create', ['motive' => 'essayage', 'product_id' => $product->id])
         : url('/#contact');
     $contactUrl = \Illuminate\Support\Facades\Route::has('contact') ? route('contact') : url('/#contact');
 @endphp
@@ -21,7 +18,7 @@
 <section class="relative isolate overflow-hidden bg-[#fbf8f6]">
     <div class="pointer-events-none absolute -right-24 -top-24 -z-10 h-80 w-80 rounded-full bg-[#f1deda]/70 blur-3xl sm:h-[34rem] sm:w-[34rem]" aria-hidden="true"></div>
     <div class="mx-auto max-w-7xl px-4 pb-14 pt-7 sm:px-6 sm:pb-20 sm:pt-10 lg:px-8">
-        <nav aria-label="Fil d’Ariane" class="mb-7 overflow-x-auto whitespace-nowrap text-xs text-optique-gray sm:mb-9 sm:text-sm">
+        <nav aria-label="Fil d'Ariane" class="mb-7 overflow-x-auto whitespace-nowrap text-xs text-optique-gray sm:mb-9 sm:text-sm">
             <ol class="inline-flex items-center gap-2">
                 <li><a href="{{ \Illuminate\Support\Facades\Route::has('home') ? route('home') : url('/') }}" class="transition hover:text-optique-red">Accueil</a></li>
                 <li aria-hidden="true">/</li>
@@ -52,7 +49,7 @@
                 @if($productImage)
                     <dialog id="product-image-dialog" class="m-auto max-h-[92vh] max-w-[94vw] overflow-visible rounded-2xl bg-transparent p-0 backdrop:bg-[#171312]/80 backdrop:backdrop-blur-sm">
                         <div class="relative rounded-2xl border border-white/20 bg-white p-2 shadow-2xl sm:p-3">
-                            <button type="button" data-product-image-close class="absolute -right-3 -top-3 z-10 grid h-10 w-10 place-items-center rounded-full bg-white text-xl text-optique-text shadow-lg transition hover:bg-[#fbefed] hover:text-optique-red" aria-label="Fermer l’image agrandie">×</button>
+                            <button type="button" data-product-image-close class="absolute -right-3 -top-3 z-10 grid h-10 w-10 place-items-center rounded-full bg-white text-xl text-optique-text shadow-lg transition hover:bg-[#fbefed] hover:text-optique-red" aria-label="Fermer l'image agrandie">×</button>
                             <img src="{{ $productImage }}" alt="{{ $product->name }} — vue agrandie" class="max-h-[82vh] max-w-[90vw] rounded-xl object-contain">
                         </div>
                     </dialog>
@@ -84,12 +81,25 @@
                     </div>
                 @endif
 
-                <div class="mt-7 space-y-3">
+ {{-- Contact direct --}}
+<div class="mt-6 p-4 bg-[#fbefed] rounded-xl border border-[#e7c5be]">
+    <p class="text-sm font-semibold text-optique-text mb-1">Ce modèle vous intéresse ?</p>
+    <p class="text-xs text-optique-gray mb-3">Contactez-nous pour vérifier la disponibilité et passer commande.</p>
+    <div class="flex flex-col sm:flex-row gap-2">
+        <a href="https://wa.me/22376882712?text={{ rawurlencode('Bonjour, je suis intéressé(e) par la monture : ' . $product->name . ' (' . $product->reference . ')') }}"
+           target="_blank"
+           class="flex-1 inline-flex items-center justify-center gap-2 rounded-full bg-green-600 text-white px-5 py-3 text-sm font-bold hover:bg-green-700">
+            💬 Commander via WhatsApp
+        </a>
+    </div>
+</div>
+
+                <div class="mt-4 space-y-3">
                     <a href="{{ $appointmentUrl }}" class="group inline-flex min-h-14 w-full items-center justify-center gap-3 rounded-full bg-optique-red px-6 py-4 text-sm font-bold text-white shadow-lg shadow-optique-red/15 transition duration-300 hover:-translate-y-0.5 hover:bg-optique-redhover hover:shadow-xl focus:outline-none focus:ring-2 focus:ring-optique-red focus:ring-offset-2 sm:text-base">Demander un essayage <span class="transition-transform group-hover:translate-x-1" aria-hidden="true">→</span></a>
                     <a href="{{ $contactUrl }}" class="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full border border-optique-border bg-white px-6 py-3 text-sm font-semibold text-optique-text transition hover:border-optique-red/40 hover:text-optique-red">Poser une question sur ce modèle</a>
                 </div>
 
-                <div class="mt-5 flex items-start gap-3 rounded-2xl border border-optique-border bg-white/75 p-4"><span class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#fbefed] text-optique-red" aria-hidden="true"><svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.7"><path stroke-linecap="round" stroke-linejoin="round" d="m9 12 2 2 4-4m6 2a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg></span><div><p class="text-sm font-semibold text-optique-text">Essayage et ajustage en boutique</p><p class="mt-1 text-xs leading-5 text-optique-gray">Notre équipe vous accompagne pour vérifier le confort et l’ajustement de la monture.</p></div></div>
+                <div class="mt-5 flex items-start gap-3 rounded-2xl border border-optique-border bg-white/75 p-4"><span class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#fbefed] text-optique-red" aria-hidden="true"><svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.7"><path stroke-linecap="round" stroke-linejoin="round" d="m9 12 2 2 4-4m6 2a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg></span><div><p class="text-sm font-semibold text-optique-text">Essayage et ajustage en boutique</p><p class="mt-1 text-xs leading-5 text-optique-gray">Notre équipe vous accompagne pour vérifier le confort et l'ajustement de la monture.</p></div></div>
             </div>
         </div>
 
@@ -99,12 +109,8 @@
                 <div class="mt-6 grid grid-cols-2 gap-3 sm:mt-8 sm:gap-5 lg:grid-cols-4">
                     @foreach($related as $rel)
                         @php
-                            $relatedRawImage = $rel->image ?? $rel->image_path ?? null;
-                            $relatedImage = $relatedRawImage
-                                ? (\Illuminate\Support\Str::startsWith($relatedRawImage, ['http://', 'https://'])
-                                    ? $relatedRawImage
-                                    : \Illuminate\Support\Facades\Storage::url($relatedRawImage))
-                                : null;
+                            // ✅ On utilise aussi l'accesseur pour les produits liés
+                            $relatedImage = $rel->image_url;
                         @endphp
                         <a href="{{ route('products.show', $rel) }}" class="group overflow-hidden rounded-2xl border border-optique-border bg-white transition duration-300 hover:-translate-y-1 hover:border-[#e7c5be] hover:shadow-lg sm:rounded-3xl" data-reveal>
                             <div class="relative aspect-[1/1] overflow-hidden bg-gradient-to-br from-[#faf7f5] to-[#eee5e1] p-3 sm:p-5">

@@ -1,5 +1,7 @@
 @php
-    $lightboxAppointmentUrl = \Illuminate\Support\Facades\Route::has('appointment.create') ? route('appointment.create') : '#';
+    $lightboxAppointmentBase = \Illuminate\Support\Facades\Route::has('appointment.create')
+        ? route('appointment.create')
+        : '#';
 @endphp
 
 <div x-data="{ open: false, item: { src: '', title: '', note: '' } }"
@@ -24,7 +26,7 @@
         <div class="p-4 text-center sm:p-6">
             <h3 class="font-serif text-xl text-optique-text sm:text-2xl" x-text="item.title"></h3>
             <p class="mt-1 text-sm text-optique-gray" x-text="item.note"></p>
-            <a href="{{ $lightboxAppointmentUrl }}"
+            <a :href="'{{ $lightboxAppointmentBase }}' + (item.title ? '?motive=essayage&frame_name=' + encodeURIComponent(item.title) : '')"
                class="mt-4 inline-flex items-center gap-2 rounded-full bg-optique-red px-5 py-3 text-sm font-semibold text-white transition hover:bg-optique-redhover">
                 Prendre rendez-vous <span aria-hidden="true">→</span>
             </a>

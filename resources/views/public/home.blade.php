@@ -9,16 +9,16 @@
     $productsUrl = \Illuminate\Support\Facades\Route::has('products.index') ? route('products.index') : '#collection';
     $servicesUrl = \Illuminate\Support\Facades\Route::has('services') ? route('services') : '#services';
     $contactUrl = \Illuminate\Support\Facades\Route::has('contact') ? route('contact') : '#contact';
-    $montureConfig = config('montures', []);
-    $montures = array_values(array_filter($montureConfig['items'] ?? [], function ($monture) {
-        $image = basename($monture['image'] ?? '');
-        return preg_match('/^monture-[a-z0-9_-]+\\.(?:jpe?g|png|webp)$/i', $image)
-            && is_file(public_path('images/montures/' . $image));
-    }));
-    $montureFilters = $montureConfig['filters'] ?? [];
-    $filterLabelMap = array_column($montureFilters, 'label', 'key');
+    $appointmentBase = \Illuminate\Support\Facades\Route::has('appointment.create') ? route('appointment.create') : url('/#contact');
+
+    // On utilise le nouveau PublicGallery au lieu du config
+    $gallery = \App\Support\PublicGallery::get();
+    $montures = $gallery['items'] ?? [];
+    $montureFilters = $gallery['filters'] ?? [];
+    $filterLabelMap = $gallery['labels'] ?? [];
+
     $preferredHeroPath = 'images/montures/hero-monture.jpg';
-    $firstMonturePath = !empty($montures) ? 'images/montures/' . basename($montures[0]['image']) : null;
+    $firstMonturePath = !empty($montures) && !empty($montures[0]['image']) ? 'images/montures/' . basename($montures[0]['image']) : null;
     $heroImagePath = is_file(public_path($preferredHeroPath)) ? $preferredHeroPath : $firstMonturePath;
     $heroImage = $heroImagePath ? asset($heroImagePath) : null;
 @endphp
@@ -73,17 +73,26 @@
         <p data-product-count aria-live="polite" class="mt-2 text-xs text-optique-gray">{{ count($montures) }} modèles</p>
         <div id="home-monture-carousel" data-product-carousel tabindex="0" role="region" aria-label="Montures disponibles en boutique" aria-roledescription="carrousel" class="mt-5 -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain px-4 pb-4 scroll-smooth motion-reduce:scroll-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-optique-red sm:mx-0 sm:mt-7 sm:gap-5 sm:px-0">
             @foreach($montures as $index => $monture)
-                @php
-                    $photoName = basename($monture['image']);
-                    $photoPath = 'images/montures/' . $photoName;
-                    $photoUrl = is_file(public_path($photoPath)) ? asset($photoPath) : null;
+                                 @php
+                    $photoName = basename($monture['image'] ?? '');
+                    $photoUrl = $monture['url'] ?? null;
                     $filterKeys = array_values(array_unique(array_filter(array_merge($monture['audiences'] ?? [], $monture['types'] ?? [], $monture['styles'] ?? []))));
                     $filterLabels = array_values(array_filter(array_map(fn ($key) => $filterLabelMap[$key] ?? null, $filterKeys)));
                     $searchText = implode(' ', array_filter(array_merge([$monture['name'] ?? '', $monture['note'] ?? ''], $filterLabels)));
                     $montureName = $monture['name'] ?? 'Monture ' . str_pad((string) ($index + 1), 2, '0', STR_PAD_LEFT);
+
+                    // LA CORRECTION EST ICI : on ajoute ?? null
+                    $productId = $monture['product_id'] ?? null;
+
+                    $frameAppointmentUrl = $productId
+                        ? $appointmentBase . '?motive=essayage&product_id=' . $productId
+                        : $appointmentBase . '?motive=essayage&frame_name=' . urlencode($montureName);
+
+                    $stockStatus = $monture['stock_status'] ?? 'not_linked';
+                    $hasPrice = in_array($monture['price_mode'] ?? '', ['fixed', 'from']) && !empty($monture['price']);
                 @endphp
-                <article data-category-card="{{ implode(' ', $filterKeys) }}" data-search="{{ $searchText }}" data-reveal class="group w-[82%] shrink-0 snap-start overflow-hidden rounded-2xl border border-optique-border bg-white transition duration-300 hover:-translate-y-1 hover:border-[#e7c5be] hover:shadow-xl hover:shadow-[#593b35]/[.08] sm:w-[47%] sm:rounded-3xl lg:w-[31%]" style="transition-delay: {{ $index * 70 }}ms" role="group" aria-roledescription="diapositive" aria-label="{{ $montureName }}, {{ $index + 1 }} sur {{ count($montures) }}">
-                    <a href="{{ $productsUrl }}" class="block" aria-label="Découvrir {{ strtolower($monture['name']) }}">
+                <article data-category-card="{{ implode(' ', $filterKeys) }}" data-search="{{ $searchText }}" data-reveal class="group w-[82%] shrink-0 snap-start overflow-hidden rounded-2xl border border-optique-border bg-white transition duration-300 hover:-translate-y-1 hover:border-[#e7c5be] hover:shadow-xl hover:shadow-[#593b35]/[.08] sm:w-[47%] sm:rounded-3xl lg:w-[31%] flex flex-col" style="transition-delay: {{ $index * 70 }}ms" role="group" aria-roledescription="diapositive" aria-label="{{ $montureName }}, {{ $index + 1 }} sur {{ count($montures) }}">
+                    <a href="{{ $frameAppointmentUrl }}" class="block flex-1 flex flex-col" aria-label="Découvrir {{ strtolower($montureName) }}">
                         <div class="relative aspect-[1/1] overflow-hidden bg-[#f5f1ef] p-2 sm:p-4">
                             @if($photoUrl)
                                 <img src="{{ $photoUrl }}" alt="{{ $montureName }} — photo du magasin" loading="lazy" decoding="async" class="h-full w-full rounded-xl object-contain transition duration-500 group-hover:scale-[1.04] sm:rounded-2xl" onerror="this.style.display='none';this.nextElementSibling.style.display='grid';">
@@ -91,10 +100,41 @@
                             @else
                                 <div class="absolute inset-0 grid place-items-center bg-[#f5f1ef] p-4 text-center"><div><span class="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-white text-optique-red" aria-hidden="true">◎</span><p class="mt-3 text-[10px] font-semibold uppercase tracking-[.13em] text-optique-gray">Photo à ajouter</p><p class="mt-1 text-[10px] text-optique-gray">{{ $photoName }}</p></div></div>
                             @endif
+
                             <span class="absolute left-3 top-3 rounded-full bg-white/90 px-2.5 py-1 text-[9px] font-bold uppercase tracking-[.13em] text-optique-gray shadow-sm backdrop-blur">{{ count($filterLabels) ? implode(' · ', $filterLabels) : 'Collection' }}</span>
+
+                            {{-- BADGE STOCK --}}
+                            @if($stockStatus === 'in_stock')
+                                <span class="absolute right-3 top-3 rounded-full bg-emerald-100/90 px-2 py-1 text-[9px] font-bold text-emerald-800 shadow-sm backdrop-blur">En stock</span>
+                            @elseif($stockStatus === 'low_stock')
+                                <span class="absolute right-3 top-3 rounded-full bg-amber-100/90 px-2 py-1 text-[9px] font-bold text-amber-800 shadow-sm backdrop-blur">Stock faible</span>
+                            @elseif($stockStatus === 'out_of_stock')
+                                <span class="absolute right-3 top-3 rounded-full bg-red-100/90 px-2 py-1 text-[9px] font-bold text-red-800 shadow-sm backdrop-blur">Sur commande</span>
+                            @endif
+
                             <span class="absolute bottom-3 right-3 grid h-9 w-9 translate-y-2 place-items-center rounded-full bg-white text-optique-red opacity-0 shadow-md transition duration-300 group-hover:translate-y-0 group-hover:opacity-100" aria-hidden="true">↗</span>
                         </div>
-                        <div class="p-3.5 sm:p-5"><h3 class="font-serif text-base sm:text-lg">{{ $montureName }}</h3><p class="mt-1 text-[11px] leading-5 text-optique-gray sm:text-xs">{{ $monture['note'] ?: 'Essayage et disponibilité à confirmer en boutique.' }}</p><div class="mt-3 flex items-center justify-between border-t border-optique-border pt-3"><span class="text-[10px] font-medium text-optique-gray sm:text-xs">Infos en boutique</span><span class="text-xs font-semibold text-optique-red transition group-hover:translate-x-1">Découvrir →</span></div></div>
+                        <div class="p-3.5 sm:p-5 flex-1 flex flex-col">
+                            @if(!empty($monture['reference']))
+                                <p class="text-[9px] font-mono font-bold text-[#A33B36] mb-1">{{ $monture['reference'] }}</p>
+                            @endif
+
+                            <h3 class="font-serif text-base sm:text-lg leading-tight">{{ $montureName }}</h3>
+                            <p class="mt-1 text-[11px] leading-5 text-optique-gray sm:text-xs line-clamp-2">{{ $monture['note'] ?: 'Essayage et disponibilité à confirmer en boutique.' }}</p>
+
+                            {{-- PRIX --}}
+                            @if($hasPrice)
+                                <p class="mt-2 text-sm font-bold text-optique-text">
+                                    @if($monture['price_mode'] === 'from') Dès @endif
+                                    {{ number_format((float) $monture['price'], 0, ',', ' ') }} FCFA
+                                </p>
+                            @endif
+
+                            <div class="mt-auto pt-3 flex items-center justify-between border-t border-optique-border">
+                                <span class="text-[10px] font-medium text-optique-gray sm:text-xs">Infos en boutique</span>
+                                <span class="text-xs font-semibold text-optique-red transition group-hover:translate-x-1">Découvrir →</span>
+                            </div>
+                        </div>
                     </a>
                 </article>
             @endforeach
@@ -105,6 +145,7 @@
     </div>
 </section>
 
+{{-- Le reste de la page (Services, Boutique, Footer) reste inchangé --}}
 <section id="services" class="scroll-mt-24 bg-white py-16 sm:py-24">
     <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8"><div class="mx-auto max-w-2xl text-center" data-reveal><p class="text-xs font-bold uppercase tracking-[.2em] text-optique-red">À vos côtés</p><h2 class="mt-3 font-serif text-3xl tracking-tight sm:text-4xl">Bien plus qu’une monture.</h2><p class="mt-4 text-sm leading-6 text-optique-gray sm:text-base">Un accompagnement attentif, de la découverte de votre monture à son ajustage.</p></div>
         <div class="mt-10 grid gap-4 sm:grid-cols-2 lg:mt-14 lg:grid-cols-3">

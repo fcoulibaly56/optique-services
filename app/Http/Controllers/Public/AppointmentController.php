@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Public;
 use App\Http\Controllers\Controller;
 use App\Models\Appointment;
 use App\Models\Customer;
+use App\Models\Prescription;
+use App\Models\Product;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -12,21 +14,29 @@ use Illuminate\Validation\Rule;
 
 class AppointmentController extends Controller
 {
-    public function create()
+    public function create(Request $request)
     {
-        return view('public.appointment');
+        $selectedProduct = null;
+        if ($request->filled('product_id')) {
+            $selectedProduct = Product::where('is_visible', true)->find($request->input('product_id'));
+        }
+
+        return view('public.appointment', compact('selectedProduct'));
     }
 
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'motive'  => ['required', 'string', 'max:50'],
-            'date'    => ['required', 'date', 'after_or_equal:today'],
-            'time'    => ['required', Rule::in(config('shop.appointment_slots'))],
-            'name'    => ['required', 'string', 'max:255'],
-            'phone'   => ['required', 'string', 'max:20'],
-            'email'   => ['nullable', 'email', 'max:255'],
-            'consent' => ['accepted'],
+            'motive'       => ['required', 'string', 'max:50'],
+            'date'         => ['required', 'date', 'after_or_equal:today'],
+            'time'         => ['required', Rule::in(config('shop.appointment_slots'))],
+            'name'         => ['required', 'string', 'max:255'],
+            'phone'        => ['required', 'string', 'max:20'],
+            'email'        => ['nullable', 'email', 'max:255'],
+            'product_id'   => ['nullable', 'integer', 'exists:products,id'],
+            'frame_name'   => ['nullable', 'string', 'max:255'],
+            'prescription' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
+            'consent'      => ['accepted'],
         ], [
             'required'            => 'Ce champ est obligatoire.',
             'date.date'           => "La date n'est pas valide.",
@@ -34,6 +44,10 @@ class AppointmentController extends Controller
             'time.in'             => 'Choisissez un créneau valide.',
             'email.email'         => "L'adresse e-mail n'est pas valide.",
             'consent.accepted'    => 'Veuillez cocher la case pour que nous puissions vous recontacter.',
+            'product_id.exists'   => 'La monture sélectionnée est introuvable.',
+            'prescription.file'   => "Le fichier n'a pas pu être téléchargé.",
+            'prescription.mimes'  => "L'ordonnance doit être une image (JPG/PNG) ou un PDF.",
+            'prescription.max'    => "L'ordonnance ne doit pas dépasser 5 Mo.",
             'max'                 => 'Ce champ est trop long.',
         ]);
 
@@ -60,19 +74,30 @@ class AppointmentController extends Controller
             return back()->withErrors(['time' => 'Ce créneau est déjà passé. Choisissez un autre horaire.'])->withInput();
         }
 
-        // 1. Créer ou récupérer la fiche Client (sans créer de compte User, juste le Customer)
+        // Split du nom complet
+        $fullName  = trim($validated['name']);
+        $nameParts = preg_split('/\s+/', $fullName, 2) ?: [$fullName];
+        $firstName = $nameParts[0] ?? $fullName;
+        $lastName  = $nameParts[1] ?? '';
+
         $customer = Customer::firstOrCreate(
             ['phone' => $phone],
             [
-                'first_name' => $validated['name'],
-                'last_name'  => '',
+                'first_name' => $firstName,
+                'last_name'  => $lastName,
                 'email'      => $validated['email'] ?? null,
             ]
         );
 
-        // 2. Créer le rendez-vous UNE SEULE FOIS
+        // Construire le commentaire interne
+        $comment = null;
+        if (!empty($validated['frame_name'])) {
+            $comment = 'Monture souhaitée : ' . $validated['frame_name'];
+        }
+
         $appointment = Appointment::create([
             'reference'    => 'RDV-' . strtoupper(Str::random(6)),
+            'frame_name' => $validated['frame_name'] ?? null,
             'motive'       => match ($validated['motive']) {
                 'examen'   => 'eye_exam',
                 'essayage' => 'frame_try_on',
@@ -80,21 +105,40 @@ class AppointmentController extends Controller
                 default    => 'other',
             },
             'requested_at' => $requestedAt,
-            'customer_id'  => $customer->id, // Lié à la fiche client
-            'guest_name'   => $validated['name'],
+            'customer_id'  => $customer->id,
+            'product_id'   => $validated['product_id'] ?? null,
+            'guest_name'   => $fullName,
             'guest_phone'  => $phone,
             'guest_email'  => $validated['email'] ?? null,
             'status'       => 'en_attente',
+            'comment'      => $comment,
         ]);
 
-        // 3. Vérifier si le client a déjà un compte User pour l'affichage
+        // Stocker l'ordonnance si fournie
+        if ($request->hasFile('prescription') && $request->file('prescription')->isValid()) {
+            $file = $request->file('prescription');
+            $path = $file->store('prescriptions', 'public');
+
+            Prescription::create([
+                'customer_id'       => $customer->id,
+                'appointment_id'    => $appointment->id,
+                'file_key'          => $path,
+                'original_name'     => $file->getClientOriginalName(),
+                'mime_type'         => $file->getMimeType(),
+                'size'              => $file->getSize(),
+                'status'            => 'en_attente',
+                'prescription_date' => $requestedAt->toDateString(),
+                'notes'             => 'Ordonnance téléversée via le formulaire public de RDV.',
+            ]);
+        }
+
         $hasAccount = $customer->user_id !== null;
 
         return redirect()->route('appointment.create')->with([
-            'success' => 'Votre demande de rendez-vous a bien été enregistrée.',
+            'success'               => 'Votre demande de rendez-vous a bien été enregistrée.',
             'appointment_reference' => $appointment->reference,
-            'appointment_phone' => $phone,
-            'has_account' => $hasAccount,
+            'appointment_phone'     => $phone,
+            'has_account'           => $hasAccount,
         ]);
     }
 }

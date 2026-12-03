@@ -21,7 +21,16 @@ use Illuminate\Database\Eloquent\SoftDeletes;
     public function appointments()  { return $this->hasMany(Appointment::class); }
     public function conversations() { return $this->hasMany(Conversation::class); }
     public function followUps()     { return $this->hasMany(FollowUp::class); }
-    public function getFullNameAttribute(): string {
-        return trim("{$this->first_name} {$this->last_name}");
+     public function getFullNameAttribute(): string
+    {
+        $parts = array_filter([trim((string) $this->first_name), trim((string) $this->last_name)]);
+        return $parts ? implode(' ', $parts) : ($this->phone ?? '—');
+    }
+
+    public function getInitialsAttribute(): string
+    {
+        $f = mb_substr((string) $this->first_name, 0, 1);
+        $l = mb_substr((string) $this->last_name, 0, 1);
+        return strtoupper($f . $l) ?: '?';
     }
 }

@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\AccountingController;
 use App\Http\Controllers\Admin\OrderController;
 use App\Http\Controllers\Admin\PurchaseController;
 use App\Http\Controllers\Admin\InsuranceController;
+use App\Http\Controllers\Admin\PrescriptionController;
 use App\Http\Controllers\Public\AppointmentTrackingController;
 use App\Http\Controllers\Admin\ProductController as AdminProductController;
 use App\Http\Controllers\SuperAdmin\UserController as SuperAdminUserController;
@@ -24,8 +25,7 @@ use App\Http\Controllers\SuperAdmin\DashboardController as SuperAdminDashboard;
 // Pages publiques
 Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/montures', [ProductController::class, 'index'])->name('products.index');
-Route::get('/montures/{product:slug}', [ProductController::class, 'show'])->name('products.show');
-
+Route::get('/montures/{product}', [ProductController::class, 'show'])->name('products.show');
 Route::get('/services', [PageController::class, 'services'])->name('services');
 Route::get('/a-propos', [PageController::class, 'about'])->name('about');
 Route::get('/contact', [PageController::class, 'contact'])->name('contact');
@@ -83,11 +83,16 @@ Route::resource('users', SuperAdminUserController::class)->except(['show']);
     Route::get('/appointments/{appointment}', [AdminAppointmentController::class, 'show'])->name('appointments.show');
     Route::patch('/appointments/{appointment}/status', [AdminAppointmentController::class, 'updateStatus'])->name('appointments.update-status');
 
-        // Produits (géré par l'équipe)
+     // Produits (géré par l'équipe)
     Route::get('/products', [AdminProductController::class, 'index'])->name('products.index');
-    Route::get('/products/search-api', [\App\Http\Controllers\Admin\ProductController::class, 'searchApi'])->name('products.search-api');
+    Route::get('/products/search-api', [AdminProductController::class, 'searchApi'])->name('products.search-api');
     Route::get('/products/create', [AdminProductController::class, 'create'])->name('products.create');
     Route::post('/products', [AdminProductController::class, 'store'])->name('products.store');
+    Route::get('/products/{product}/edit', [AdminProductController::class, 'edit'])->name('products.edit');
+    Route::put('/products/{product}', [AdminProductController::class, 'update'])->name('products.update');
+    Route::delete('/products/{product}', [AdminProductController::class, 'destroy'])->name('products.destroy');
+    Route::patch('/products/{product}/toggle-visibility', [AdminProductController::class, 'toggleVisibility'])->name('products.toggle-visibility');
+    Route::patch('/products/{product}/toggle-availability', [AdminProductController::class, 'toggleAvailability'])->name('products.toggle-availability');
     // Achats / Stock
     Route::get('/purchases', [\App\Http\Controllers\Admin\PurchaseController::class, 'index'])->name('purchases.index');
     Route::get('/purchases/create', [\App\Http\Controllers\Admin\PurchaseController::class, 'create'])->name('purchases.create');
@@ -107,10 +112,22 @@ Route::resource('users', SuperAdminUserController::class)->except(['show']);
 Route::get('/contact-requests', [\App\Http\Controllers\Admin\ContactRequestController::class, 'index'])->name('contact-requests.index');
 Route::patch('/contact-requests/{contactRequest}/processed', [\App\Http\Controllers\Admin\ContactRequestController::class, 'toggleProcessed'])->name('contact-requests.toggle-processed');
 Route::delete('/contact-requests/{contactRequest}', [\App\Http\Controllers\Admin\ContactRequestController::class, 'destroy'])->name('contact-requests.destroy');
-    // Messagerie
+
+    // Ordonnances (uploadées par les clients)
+    Route::get('/prescriptions', [\App\Http\Controllers\Admin\PrescriptionController::class, 'index'])->name('prescriptions.index');
+    Route::get('/prescriptions/{prescription}', [\App\Http\Controllers\Admin\PrescriptionController::class, 'show'])->name('prescriptions.show');
+    Route::get('/prescriptions/{prescription}/file', [\App\Http\Controllers\Admin\PrescriptionController::class, 'file'])->name('prescriptions.file');
+    Route::patch('/prescriptions/{prescription}/validate', [\App\Http\Controllers\Admin\PrescriptionController::class, 'validatePrescription'])->name('prescriptions.validate');
+    Route::patch('/prescriptions/{prescription}/refuse', [\App\Http\Controllers\Admin\PrescriptionController::class, 'refuse'])->name('prescriptions.refuse');
+
+        // Messagerie
     Route::get('/messages', [\App\Http\Controllers\Admin\ConversationController::class, 'index'])->name('messages.index');
     Route::get('/messages/{conversation}', [\App\Http\Controllers\Admin\ConversationController::class, 'show'])->name('messages.show');
     Route::post('/messages/{conversation}/reply', [\App\Http\Controllers\Admin\ConversationController::class, 'reply'])->name('messages.reply');
+
+    // API Clients (Searchlist)
+    Route::get('/api/customers', [\App\Http\Controllers\Admin\OrderController::class, 'apiCustomers'])->name('api.customers');
+
 });
 
  // ---------- ESPACE CLIENT ----------
@@ -128,7 +145,8 @@ Route::middleware(['auth', 'role:client'])->prefix('mon-espace')->name('client.'
 
     // Messagerie
     Route::get('/messages', [\App\Http\Controllers\Client\MessageController::class, 'index'])->name('messages.index');
-    Route::post('/messages', [\App\Http\Controllers\Client\MessageController::class, 'store'])->name('messages.store'); // <-- AJOUTÉ
+    Route::post('/messages', [\App\Http\Controllers\Client\MessageController::class, 'store'])->name('messages.store');
+    Route::get('/messages/start', [\App\Http\Controllers\Admin\ConversationController::class, 'start'])->name('messages.start');// <-- AJOUTÉ
     Route::get('/messages/{conversation}', [\App\Http\Controllers\Client\MessageController::class, 'show'])->name('messages.show');
     Route::post('/messages/{conversation}/reply', [\App\Http\Controllers\Client\MessageController::class, 'reply'])->name('messages.reply');
 });

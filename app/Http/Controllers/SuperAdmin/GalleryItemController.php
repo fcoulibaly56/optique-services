@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\SuperAdmin\GalleryItemRequest;
 use App\Models\Category;
 use App\Models\GalleryItem;
+use App\Models\Product; // Ajouté
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
@@ -29,6 +30,7 @@ class GalleryItemController extends Controller
                 'position'   => (GalleryItem::max('position') ?? -1) + 1,
             ]),
             'categories' => $this->categories(),
+            'products'   => Product::orderBy('name')->get(), // Ajouté
         ]);
     }
 
@@ -45,7 +47,6 @@ class GalleryItemController extends Controller
                 return $item;
             });
         } catch (\Throwable $e) {
-            // Pas de fichier orphelin si l'enregistrement échoue
             Storage::disk('public')->delete($data['image_path']);
             throw $e;
         }
@@ -59,6 +60,7 @@ class GalleryItemController extends Controller
         return view('superadmin.gallery.edit', [
             'galleryItem' => $galleryItem->load('categories'),
             'categories'  => $this->categories(),
+            'products'    => Product::orderBy('name')->get(), // Ajouté
         ]);
     }
 
@@ -76,7 +78,6 @@ class GalleryItemController extends Controller
             $galleryItem->categories()->sync($request->input('categories', []));
         });
 
-        // L'ancienne photo est supprimée seulement après la réussite
         if (isset($data['image_path']) && $oldImage) {
             Storage::disk('public')->delete($oldImage);
         }
@@ -99,7 +100,7 @@ class GalleryItemController extends Controller
         $name = $galleryItem->name;
         $path = $galleryItem->image_path;
 
-        $galleryItem->delete(); // le pivot est nettoyé par la base (cascade)
+        $galleryItem->delete();
         Storage::disk('public')->delete($path);
 
         return redirect()->route('superadmin.gallery.index')
@@ -115,11 +116,13 @@ class GalleryItemController extends Controller
 
     private function payload(GalleryItemRequest $request): array
     {
-        $data = $request->safe()->only(['name', 'note', 'position']);
+        $data = $request->safe()->only(['name', 'note', 'position', 'product_id']);
 
         $data['is_visible'] = $request->boolean('is_visible');
+        $data['is_featured'] = $request->boolean('is_featured');
         $data['position']   = $data['position'] ?? ((GalleryItem::max('position') ?? -1) + 1);
 
         return $data;
     }
 }
+
