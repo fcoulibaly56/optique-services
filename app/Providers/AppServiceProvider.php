@@ -2,7 +2,9 @@
 
 namespace App\Providers;
 
+use App\Contracts\WhatsAppSender;
 use App\Models\Appointment;
+use App\Services\WhatsApp\LogWhatsAppSender;
 use App\Models\ContactRequest;
 use App\Models\Message;
 use Illuminate\Support\Facades\Auth;
@@ -13,7 +15,9 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        //
+        // Partout où l'on demande un WhatsAppSender, Laravel fournira cette implémentation.
+        // Pour passer à l'API réelle, il suffira de changer cette ligne.
+        $this->app->bind(WhatsAppSender::class, LogWhatsAppSender::class);
     }
 
     public function boot(): void

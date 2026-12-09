@@ -50,20 +50,27 @@ class PrescriptionController extends Controller
         return view('admin.prescriptions.show', compact('prescription'));
     }
 
-    // AFFICHAGE DU PDF DIRECTEMENT DANS LE NAVIGATEUR
+    // AFFICHAGE DU FICHIER DIRECTEMENT DANS LE NAVIGATEUR (équipe uniquement)
     public function file(Prescription $prescription)
     {
-        $path = Storage::disk('public')->path($prescription->file_key);
+        // Disque privé en priorité ; "public" seulement pour les anciens fichiers pas encore migrés
+        // (commande : php artisan prescriptions:make-private).
+        $disk = collect(['local', 'public'])
+            ->first(fn ($d) => $prescription->file_key && Storage::disk($d)->exists($prescription->file_key));
 
-        if (!file_exists($path)) {
-            abort(404, 'Fichier introuvable sur le serveur.');
-        }
+        abort_unless($disk, 404, 'Fichier introuvable sur le serveur.');
 
-        return response()->file($path, [
-            'Content-Type'        => $prescription->mime_type ?: 'application/octet-stream',
-            'Content-Disposition' => 'inline; filename="' . $prescription->original_name . '"',
-            'X-Content-Type-Options' => 'nosniff',
-        ]);
+        // Storage::response() échappe correctement le nom du fichier dans l'en-tête HTTP.
+        return Storage::disk($disk)->response(
+            $prescription->file_key,
+            $prescription->original_name,
+            [
+                'Content-Type'           => $prescription->mime_type ?: 'application/octet-stream',
+                'X-Content-Type-Options' => 'nosniff',
+                'Cache-Control'          => 'private, no-store',
+            ],
+            'inline'
+        );
     }
 
     public function validatePrescription(Request $request, Prescription $prescription)
