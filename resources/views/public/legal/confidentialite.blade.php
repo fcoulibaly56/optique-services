@@ -21,7 +21,7 @@
         <ul>
             <li><strong>Prise de rendez-vous</strong> : nom, téléphone, e-mail (facultatif), motif, date souhaitée, monture choisie — pour organiser votre visite et vous recontacter.</li>
             <li><strong>Ordonnance</strong> (si vous la téléversez) : le fichier et les mesures qu’il contient — pour préparer vos verres. Ce sont des données de santé.</li>
-            <li><strong>Compte client</strong> : téléphone et code de connexion à usage unique envoyé par WhatsApp — pour vous identifier et suivre vos rendez-vous, commandes et messages.</li>
+            <li><strong>Compte client</strong> (créé en boutique à votre demande) : téléphone et mot de passe — pour vous identifier et suivre vos rendez-vous, commandes et messages. Le mot de passe est enregistré sous forme chiffrée irréversible : personne, pas même l’équipe, ne peut le lire.</li>
             <li><strong>Formulaire de contact et messagerie</strong> : le contenu de vos messages — pour vous répondre.</li>
             <li><strong>Commandes en boutique</strong> : montures, verres, montants, prise en charge assurance — pour la fabrication, la facturation et le suivi.</li>
         </ul>
@@ -33,7 +33,6 @@
         <ul>
             <li>Uniquement l’équipe d’{{ config('shop.name') }} (opticiens et administrateurs), via un espace sécurisé.</li>
             <li>Notre hébergeur, qui stocke techniquement le site : {{ $legal['host'] }}.</li>
-            <li>Le service de messagerie WhatsApp (Meta), pour l’envoi des codes de connexion.</li>
             <li>Votre assurance, uniquement si vous demandez une prise en charge.</li>
         </ul>
     </div>

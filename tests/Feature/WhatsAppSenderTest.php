@@ -4,23 +4,17 @@ namespace Tests\Feature;
 
 use App\Contracts\WhatsAppSender;
 use App\Exceptions\WhatsAppDeliveryFailed;
-use App\Models\Customer;
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use App\Services\Otp\OtpService;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
-class WhatsAppLoginCodeTest extends TestCase
+/**
+ * Le code WhatsApp n'est plus utilisé pour la connexion (pas de compte Meta),
+ * mais il est conservé : ces tests garantissent qu'il reste fonctionnel si on le réactive.
+ */
+class WhatsAppSenderTest extends TestCase
 {
-    use RefreshDatabase;
-
-    protected function setUp(): void
-    {
-        parent::setUp();
-
-        Customer::create(['first_name' => 'Awa', 'last_name' => 'Traoré', 'phone' => '76123456']);
-    }
-
     private function useCloudDriver(): void
     {
         config([
@@ -36,8 +30,7 @@ class WhatsAppLoginCodeTest extends TestCase
         $this->useCloudDriver();
         Http::fake(['graph.facebook.com/*' => Http::response(['messages' => [['id' => 'wamid.1']]])]);
 
-        $this->post(route('login.phone.send'), ['phone' => '76 12 34 56'])
-            ->assertRedirect(route('login.phone.verify'));
+        $this->app->make(WhatsAppSender::class)->sendVerificationCode('76123456', '482913');
 
         Http::assertSent(function (Request $request): bool {
             $components = $request['template']['components'];
@@ -46,28 +39,28 @@ class WhatsAppLoginCodeTest extends TestCase
                 && $request->hasHeader('Authorization', 'Bearer jeton-de-test')
                 && $request['to'] === '+22376123456'
                 && $request['template']['name'] === 'code_connexion'
-                && preg_match('/^\d{6}$/', $components[0]['parameters'][0]['text'])
-                && $components[0]['parameters'][0]['text'] === $components[1]['parameters'][0]['text'];
+                && $components[0]['parameters'][0]['text'] === '482913'
+                && $components[1]['parameters'][0]['text'] === '482913';
         });
     }
 
-    public function test_client_sees_a_friendly_error_when_whatsapp_refuses_the_message(): void
+    public function test_otp_code_is_invalidated_when_whatsapp_refuses_the_message(): void
     {
         $this->useCloudDriver();
         Http::fake(['graph.facebook.com/*' => Http::response(['error' => ['message' => 'Template not approved']], 400)]);
 
-        $this->from(route('login.phone'))
-            ->post(route('login.phone.send'), ['phone' => '76123456'])
-            ->assertRedirect(route('login.phone'))
-            ->assertSessionHasErrors(['phone' => "Nous n'avons pas pu vous envoyer le code par WhatsApp. Réessayez dans quelques minutes ou appelez le magasin."]);
+        try {
+            $this->app->make(OtpService::class)->send('76123456');
+            $this->fail('Une erreur d’envoi était attendue.');
+        } catch (WhatsAppDeliveryFailed $e) {
+            $this->assertStringContainsString('Template not approved', $e->getMessage());
+        }
 
         $this->assertNull(cache('otp:76123456'), 'Un code non envoyé ne doit pas rester valide.');
     }
 
     public function test_log_driver_is_refused_in_production(): void
     {
-        // Appel direct : en "production", Laravel réactive le CSRF et une requête POST de test serait refusée (419).
-        // Le message d'erreur affiché au client est couvert par le test du refus de Meta ci-dessus.
         $this->app['env'] = 'production';
 
         $this->expectException(WhatsAppDeliveryFailed::class);

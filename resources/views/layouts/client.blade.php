@@ -15,9 +15,12 @@
             <span class="font-serif font-bold text-[#A33B36] text-lg">Optique Services</span>
         </div>
         <div class="flex items-center gap-3">
+            <a href="{{ route('client.password.edit') }}" class="text-gray-500 hover:text-[#A33B36]" title="Changer mon mot de passe" aria-label="Changer mon mot de passe">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"></path></svg>
+            </a>
             <form method="POST" action="{{ route('logout') }}">
                 @csrf
-                <button type="submit" class="text-gray-500 hover:text-red-500">
+                <button type="submit" class="text-gray-500 hover:text-red-500" title="Me déconnecter" aria-label="Me déconnecter">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
                 </button>
             </form>

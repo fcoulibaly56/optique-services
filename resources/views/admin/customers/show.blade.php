@@ -21,6 +21,40 @@
                 <p><span class="text-gray-500 block">Adresse</span> {{ $customer->address ?? '-' }}</p>
                 <p><span class="text-gray-500 block">Profession</span> {{ $customer->profession ?? '-' }}</p>
             </div>
+
+            <!-- Accès à l'espace client -->
+            @php($clientAccess = $customer->user)
+            <div class="mt-6 border-t pt-4">
+                <h3 class="font-bold text-gray-800 text-sm mb-2">Espace client</h3>
+
+                @if(session('temporary_password'))
+                    {{-- Donnée flash : visible sur cette page uniquement, plus jamais ensuite. --}}
+                    <div class="mb-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm" role="alert">
+                        <p class="font-semibold text-amber-900">Mot de passe provisoire (affiché une seule fois) :</p>
+                        <p class="my-2 select-all rounded bg-white px-3 py-2 text-center font-mono text-lg tracking-widest text-gray-900">{{ session('temporary_password') }}</p>
+                        <p class="text-amber-900">Remettez-le au client avec son numéro <strong>{{ $customer->phone }}</strong>. Il devra le changer à sa première connexion sur <strong>{{ route('login.phone') }}</strong>.</p>
+                    </div>
+                @endif
+
+                @if($clientAccess)
+                    <p class="text-sm text-gray-600 mb-3">
+                        Accès actif
+                        @if($clientAccess->must_change_password)
+                            <span class="ml-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-800">mot de passe provisoire</span>
+                        @endif
+                    </p>
+                @else
+                    <p class="text-sm text-gray-600 mb-3">Le client n’a pas encore d’accès à son espace.</p>
+                @endif
+
+                <form method="POST" action="{{ route('admin.customers.access', $customer) }}"
+                      onsubmit="return confirm('{{ $clientAccess ? 'Réinitialiser l’accès ? L’ancien mot de passe du client ne fonctionnera plus.' : 'Créer l’accès client et générer un mot de passe provisoire ?' }}')">
+                    @csrf
+                    <button type="submit" class="w-full rounded-md bg-[#A33B36] px-3 py-2 text-sm font-semibold text-white hover:bg-[#8C312C]">
+                        {{ $clientAccess ? 'Réinitialiser l’accès client' : 'Créer l’accès client' }}
+                    </button>
+                </form>
+            </div>
         </div>
 
         <div class="lg:col-span-2 space-y-6">

@@ -73,6 +73,7 @@ Route::middleware(['auth', 'role:opticien,admin,superadmin'])->prefix('admin')->
     Route::get('/customers/create', [CustomerController::class, 'create'])->name('customers.create');
     Route::post('/customers', [CustomerController::class, 'store'])->name('customers.store');
     Route::get('/customers/{customer}', [CustomerController::class, 'show'])->name('customers.show');
+    Route::post('/customers/{customer}/access', \App\Http\Controllers\Admin\CustomerAccessController::class)->name('customers.access');
     Route::get('/customers/{customer}/edit', [CustomerController::class, 'edit'])->name('customers.edit');
     Route::put('/customers/{customer}', [CustomerController::class, 'update'])->name('customers.update');
     Route::delete('/customers/{customer}', [CustomerController::class, 'destroy'])->name('customers.destroy');
@@ -132,8 +133,17 @@ Route::middleware(['auth', 'role:opticien,admin,superadmin'])->prefix('admin')->
 });
 
 // ---------- ESPACE CLIENT ----------
-Route::middleware(['auth', 'role:client', \App\Http\Middleware\EnsureCustomerProfile::class])->prefix('mon-espace')->name('client.')->group(function () {
+Route::middleware([
+    'auth',
+    'role:client',
+    \App\Http\Middleware\EnsureCustomerProfile::class,
+    \App\Http\Middleware\EnsurePasswordChanged::class, // mot de passe provisoire → changement obligatoire d'abord
+])->prefix('mon-espace')->name('client.')->group(function () {
     Route::get('/', [\App\Http\Controllers\Client\DashboardController::class, 'index'])->name('dashboard');
+
+    // Mot de passe (seules pages accessibles tant que le mot de passe provisoire n'est pas changé)
+    Route::get('/mot-de-passe', [\App\Http\Controllers\Client\PasswordController::class, 'edit'])->name('password.edit');
+    Route::put('/mot-de-passe', [\App\Http\Controllers\Client\PasswordController::class, 'update'])->name('password.update')->middleware('throttle:6,1');
 
     // Commandes
     Route::get('/commandes', [\App\Http\Controllers\Client\OrderController::class, 'index'])->name('orders.index');

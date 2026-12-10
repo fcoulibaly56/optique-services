@@ -2,38 +2,40 @@
 
 namespace Tests\Feature\Auth;
 
-use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
+/**
+ * L'inscription libre est désactivée : sinon n'importe qui pourrait créer un compte
+ * avec le numéro d'un autre client et voir ses ordonnances et commandes.
+ * Les accès sont créés en boutique (voir Admin\CustomerAccessTest).
+ */
 class RegistrationTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_registration_screen_can_be_rendered(): void
+    public function test_registration_page_does_not_exist(): void
     {
-        $this->get('/register')->assertOk();
+        $this->get('/register')->assertNotFound();
     }
 
-    public function test_new_clients_can_register_with_a_phone_number(): void
+    public function test_registration_form_cannot_be_submitted(): void
     {
-        $response = $this->post('/register', [
-            'name' => 'Awa Traoré',
+        $this->post('/register', [
+            'name' => 'Usurpateur',
             'phone' => '76123456',
-            'password' => 'password',
-            'password_confirmation' => 'password',
-        ]);
+            'password' => 'MotDePasse2026',
+            'password_confirmation' => 'MotDePasse2026',
+        ])->assertNotFound();
 
-        $this->assertAuthenticated();
-        $response->assertRedirect(route('client.dashboard', absolute: false));
+        $this->assertDatabaseMissing('users', ['phone' => '76123456']);
+    }
 
-        // Le compte et la fiche client sont créés ensemble.
-        $user = User::where('phone', '76123456')->firstOrFail();
-        $this->assertSame('client', $user->role);
-        $this->assertDatabaseHas('customers', [
-            'user_id' => $user->id,
-            'first_name' => 'Awa',
-            'last_name' => 'Traoré',
-        ]);
+    public function test_client_login_page_explains_how_to_get_an_access(): void
+    {
+        $this->get(route('login.phone'))
+            ->assertOk()
+            ->assertSee('en boutique')
+            ->assertDontSee('Créer mon compte');
     }
 }

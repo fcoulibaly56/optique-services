@@ -14,12 +14,18 @@ Procédure pour installer le site sur un serveur de production, puis le mettre �
 
 La racine web du domaine doit pointer sur le dossier **`public/`**, jamais sur la racine du projet.
 
-## 2. Préparer WhatsApp (à faire en avance : l'approbation par Meta peut prendre plusieurs jours)
+## 2. Accès des clients (téléphone + mot de passe)
 
-1. Créer un compte **Meta Business** et une application de type *Business* sur developers.facebook.com.
-2. Ajouter le produit **WhatsApp**, enregistrer le numéro du magasin et noter le **Phone number ID** → `WHATSAPP_PHONE_NUMBER_ID`.
-3. Dans le **WhatsApp Manager**, créer un modèle de catégorie **Authentification**, langue **Français**, avec le bouton **« Copier le code »**. Nom conseillé : `code_connexion` → `WHATSAPP_OTP_TEMPLATE`. Attendre le statut **Approuvé**.
-4. Créer un **utilisateur système** dans les paramètres Business et générer un **jeton permanent** avec la permission `whatsapp_business_messaging` → `WHATSAPP_TOKEN`. (Le jeton de test affiché sur la page de démarrage expire en 24 h.)
+Il n'y a **pas d'inscription libre** : sinon n'importe qui pourrait créer un compte avec le numéro d'un autre client.
+
+1. En boutique, ouvrir la **fiche client** dans l'admin, puis cliquer sur **« Créer l'accès client »**.
+2. Un **mot de passe provisoire** s'affiche **une seule fois**. Le remettre au client (de vive voix ou sur papier).
+3. Le client se connecte sur `/login/telephone` avec son numéro et ce mot de passe. Il doit alors **choisir son propre mot de passe**.
+4. Mot de passe oublié : même bouton (**« Réinitialiser l'accès client »**). L'ancien mot de passe ne fonctionne plus.
+
+Après 5 erreurs, la connexion est bloquée quelques minutes pour ce numéro.
+
+> La connexion par code WhatsApp (`OtpService`, `WhatsAppSender`) est conservée dans le code mais **n'est pas utilisée**. Elle nécessiterait un compte Meta Business et un modèle d'authentification approuvé.
 
 ## 3. Première installation
 
@@ -90,7 +96,7 @@ Pendant `php artisan down`, les visiteurs voient la page « Le site est en maint
 - [ ] `php artisan test` passe sur une copie locale de la même version
 - [ ] Pages `/mentions-legales` et `/confidentialite` : plus aucun « [À compléter] » (variables `SHOP_LEGAL_*`)
 - [ ] Durées de conservation des données validées (voir `config/shop.php`)
-- [ ] Connexion client : un vrai code arrive sur WhatsApp
+- [ ] Connexion client : créer un accès depuis une fiche, se connecter avec le mot de passe provisoire, puis le changer
 - [ ] « Mot de passe oublié » (équipe) : l'e-mail arrive et le lien fonctionne
 - [ ] Prise de RDV avec une ordonnance → visible dans l'admin, fichier lisible par l'équipe uniquement
 - [ ] Aucun compte `@optique.test` dans la table `users`

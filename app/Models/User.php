@@ -22,6 +22,7 @@ class User extends Authenticatable
         'phone_verified_at' => 'datetime',
         'password' => 'hashed',
         'is_active' => 'bool',
+        'must_change_password' => 'bool', // jamais en $fillable : modifié uniquement via forceFill()
     ];
 
     public function customer() { return $this->hasOne(Customer::class); }
