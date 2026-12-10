@@ -30,7 +30,9 @@ Route::get('/montures/{product}', [ProductController::class, 'show'])->name('pro
 Route::get('/services', [PageController::class, 'services'])->name('services');
 Route::get('/a-propos', [PageController::class, 'about'])->name('about');
 Route::get('/contact', [PageController::class, 'contact'])->name('contact');
-Route::get('/comprendre-la-vision', [\App\Http\Controllers\Public\PageController::class, 'vision'])->name('vision');
+Route::view('/mentions-legales', 'public.legal.mentions')->name('legal');
+Route::view('/confidentialite', 'public.legal.confidentialite')->name('privacy');
+Route::get('/comprendre-la-vision',[\App\Http\Controllers\Public\PageController::class, 'vision'])->name('vision');
 Route::post('/contact', [PageController::class, 'contactStore'])->name('contact.store')->middleware('throttle:6,1');
 
 Route::get('/rendez-vous', [PublicAppointmentController::class, 'create'])->name('appointment.create');
