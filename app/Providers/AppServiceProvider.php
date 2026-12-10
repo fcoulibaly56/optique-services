@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Contracts\WhatsAppSender;
 use App\Models\Appointment;
+use App\Services\WhatsApp\CloudApiWhatsAppSender;
 use App\Services\WhatsApp\LogWhatsAppSender;
 use App\Models\ContactRequest;
 use App\Models\Message;
@@ -15,9 +16,30 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        // Partout où l'on demande un WhatsAppSender, Laravel fournira cette implémentation.
-        // Pour passer à l'API réelle, il suffira de changer cette ligne.
-        $this->app->bind(WhatsAppSender::class, LogWhatsAppSender::class);
+        // Partout où l'on demande un WhatsAppSender, Laravel fournit l'implémentation choisie
+        // par WHATSAPP_DRIVER (voir config/services.php).
+        $this->app->bind(WhatsAppSender::class, function (): WhatsAppSender {
+            $config = config('services.whatsapp');
+
+            if ($config['driver'] !== 'cloud') {
+                return new LogWhatsAppSender();
+            }
+
+            foreach (['token', 'phone_number_id', 'template'] as $key) {
+                if (blank($config[$key])) {
+                    throw new \RuntimeException("WhatsApp : la variable de configuration « {$key} » est vide (voir .env).");
+                }
+            }
+
+            return new CloudApiWhatsAppSender(
+                token: $config['token'],
+                phoneNumberId: $config['phone_number_id'],
+                template: $config['template'],
+                language: $config['language'],
+                apiVersion: $config['api_version'],
+                countryCode: $config['country_code'],
+            );
+        });
     }
 
     public function boot(): void

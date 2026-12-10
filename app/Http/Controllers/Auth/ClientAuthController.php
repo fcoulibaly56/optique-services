@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Exceptions\WhatsAppDeliveryFailed;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Models\Customer;
@@ -54,7 +55,16 @@ class ClientAuthController extends Controller
         }
 
         // 4. Code OTP : généré, hashé et envoyé par WhatsApp (voir OtpService)
-        $code = $otp->send($phone);
+        try {
+            $code = $otp->send($phone);
+        } catch (WhatsAppDeliveryFailed $e) {
+            report($e); // visible dans les logs pour l'équipe ; le client voit un message simple
+
+            return back()->withErrors([
+                'phone' => "Nous n'avons pas pu vous envoyer le code par WhatsApp. Réessayez dans quelques minutes ou appelez le magasin.",
+            ])->withInput();
+        }
+
         Session::put('otp_phone', $phone);
 
         $redirect = redirect()->route('login.phone.verify');

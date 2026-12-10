@@ -34,10 +34,14 @@ class OtpService
             'expires_at' => $expiresAt->getTimestamp(),
         ], $expiresAt);
 
-        $this->sender->send(
-            $phone,
-            "Optique Services : votre code de connexion est {$code}. Il expire dans " . self::TTL_MINUTES . " minutes. Ne le communiquez à personne."
-        );
+        try {
+            $this->sender->sendVerificationCode($phone, $code);
+        } catch (\App\Exceptions\WhatsAppDeliveryFailed $e) {
+            // Code jamais reçu : on ne garde pas un code valide inutilement.
+            Cache::forget($this->key($phone));
+
+            throw $e;
+        }
 
         return $code;
     }

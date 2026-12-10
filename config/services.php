@@ -35,4 +35,15 @@ return [
         ],
     ],
 
+    // Codes de connexion clients. "log" = développement, "cloud" = API WhatsApp Cloud (Meta).
+    'whatsapp' => [
+        'driver'          => env('WHATSAPP_DRIVER', 'log'),
+        'token'           => env('WHATSAPP_TOKEN'),
+        'phone_number_id' => env('WHATSAPP_PHONE_NUMBER_ID'),
+        'template'        => env('WHATSAPP_OTP_TEMPLATE', 'code_connexion'),
+        'language'        => env('WHATSAPP_OTP_LANGUAGE', 'fr'),
+        'api_version'     => env('WHATSAPP_API_VERSION', 'v27.0'),
+        'country_code'    => '223',
+    ],
+
 ];
