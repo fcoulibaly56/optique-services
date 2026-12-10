@@ -27,8 +27,26 @@ return new class extends Migration
         });
     }
 
+    // Recrée la STRUCTURE (pas les données) pour que les down() des migrations
+    // précédentes puissent encore supprimer ces colonnes lors d'un rollback.
     public function down(): void
     {
-        //
+        Schema::table('products', function (Blueprint $table) {
+            if (! Schema::hasColumn('products', 'compare_price')) {
+                $table->decimal('compare_price', 10, 2)->nullable()->after('price');
+            }
+            if (! Schema::hasColumn('products', 'is_featured')) {
+                $table->boolean('is_featured')->default(false)->after('is_available');
+            }
+            if (! Schema::hasColumn('products', 'published_at')) {
+                $table->timestamp('published_at')->nullable()->after('is_featured');
+            }
+        });
+
+        Schema::table('orders', function (Blueprint $table) {
+            if (! Schema::hasColumn('orders', 'channel')) {
+                $table->string('channel', 20)->default('boutique')->after('status');
+            }
+        });
     }
 };
