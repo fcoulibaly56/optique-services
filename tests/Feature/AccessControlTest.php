@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Conversation;
 use App\Models\Customer;
 use App\Models\Order;
 use App\Models\Prescription;
@@ -111,6 +112,33 @@ class AccessControlTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_client_account_without_customer_profile_gets_one_created_on_first_visit(): void
+    {
+        // Ex. : compte "client" créé par le superadmin, sans fiche client.
+        $user = User::factory()->create(['role' => 'client', 'name' => 'Ibrahim Diarra', 'phone' => '76000003']);
+
+        $this->actingAs($user)->get(route('client.dashboard'))->assertOk();
+
+        $this->assertDatabaseHas('customers', [
+            'user_id'    => $user->id,
+            'phone'      => '76000003',
+            'first_name' => 'Ibrahim',
+            'last_name'  => 'Diarra',
+        ]);
+    }
+
+    public function test_client_account_is_linked_to_the_existing_customer_with_the_same_phone(): void
+    {
+        // Fiche créée en boutique (ou via un RDV public), compte créé ensuite séparément.
+        $customer = Customer::create(['first_name' => 'Awa', 'last_name' => 'Traoré', 'phone' => '76000004']);
+        $user = User::factory()->create(['role' => 'client', 'phone' => '76000004']);
+
+        $this->actingAs($user)->get(route('client.dashboard'))->assertOk();
+
+        $this->assertSame($user->id, $customer->fresh()->user_id);
+        $this->assertSame(1, Customer::where('phone', '76000004')->count());
+    }
+
     public function test_client_cannot_view_another_clients_order(): void
     {
         $owner = $this->makeClient('76000001');
@@ -121,12 +149,38 @@ class AccessControlTest extends TestCase
             'status'      => 'en_cours',
         ]);
 
+        // 404 et non 403 : l'intrus ne doit pas apprendre que la commande existe.
         $this->actingAs($intruder)
             ->get(route('client.orders.show', $order))
-            ->assertForbidden();
+            ->assertNotFound();
 
         $this->actingAs($owner)
             ->get(route('client.orders.show', $order))
+            ->assertOk();
+    }
+
+    public function test_client_cannot_read_or_reply_to_another_clients_conversation(): void
+    {
+        $owner = $this->makeClient('76000001');
+        $intruder = $this->makeClient('76000002');
+        $conversation = Conversation::create([
+            'customer_id' => $owner->customer->id,
+            'subject'     => 'Mes lunettes',
+            'status'      => 'open',
+        ]);
+
+        $this->actingAs($intruder)
+            ->get(route('client.messages.show', $conversation))
+            ->assertNotFound();
+
+        $this->actingAs($intruder)
+            ->post(route('client.messages.reply', $conversation), ['body' => 'Message intrus'])
+            ->assertNotFound();
+
+        $this->assertDatabaseMissing('messages', ['body' => 'Message intrus']);
+
+        $this->actingAs($owner)
+            ->get(route('client.messages.show', $conversation))
             ->assertOk();
     }
 }

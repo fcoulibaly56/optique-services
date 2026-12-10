@@ -17,9 +17,10 @@ class OrderController extends Controller
 
     public function show(Order $order)
     {
-        // Sécurité : le client ne peut voir que ses propres commandes
+        // Sécurité : le client ne voit que ses commandes.
+        // 404 (et non 403) : on ne confirme pas qu'une commande avec cet identifiant existe.
         if ($order->customer_id !== Auth::user()->customer->id) {
-            abort(403);
+            abort(404);
         }
         $order->load(['prescription', 'statusHistory', 'insurance']);
         return view('client.orders.show', compact('order'));

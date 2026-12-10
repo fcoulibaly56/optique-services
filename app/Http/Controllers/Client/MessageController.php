@@ -54,9 +54,10 @@ class MessageController extends Controller
 
     public function show(Conversation $conversation)
     {
-        // Sécurité : Le client ne voit que ses propres conversations
+        // Sécurité : le client ne voit que ses conversations.
+        // 404 (et non 403) : on ne confirme pas qu'une conversation avec cet identifiant existe.
         if ($conversation->customer_id !== Auth::user()->customer->id) {
-            abort(403);
+            abort(404);
         }
 
         $conversation->load(['messages' => fn($q) => $q->oldest()]);
@@ -74,7 +75,7 @@ class MessageController extends Controller
     public function reply(Request $request, Conversation $conversation)
     {
         if ($conversation->customer_id !== Auth::user()->customer->id) {
-            abort(403);
+            abort(404);
         }
 
         $request->validate(['body' => 'required|string']);

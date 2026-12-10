@@ -132,7 +132,7 @@ Route::middleware(['auth', 'role:opticien,admin,superadmin'])->prefix('admin')->
 });
 
 // ---------- ESPACE CLIENT ----------
-Route::middleware(['auth', 'role:client'])->prefix('mon-espace')->name('client.')->group(function () {
+Route::middleware(['auth', 'role:client', \App\Http\Middleware\EnsureCustomerProfile::class])->prefix('mon-espace')->name('client.')->group(function () {
     Route::get('/', [\App\Http\Controllers\Client\DashboardController::class, 'index'])->name('dashboard');
 
     // Commandes
