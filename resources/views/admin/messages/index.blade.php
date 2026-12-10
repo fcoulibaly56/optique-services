@@ -1,28 +1,26 @@
 @extends('layouts.admin')
+@section('title', 'Messagerie')
 @section('content')
-<div class="py-6 px-4 bg-[#F9F8F6] min-h-screen max-w-3xl mx-auto flex flex-col h-[calc(100vh-100px)]">
-    <div class="mb-4">
-        <a href="{{ route('admin.messages.index') }}" class="text-sm text-gray-500 hover:underline">&larr; Retour</a>
-        <h1 class="text-xl font-serif font-bold">{{ $conversation->subject }}</h1>
-        <p class="text-sm text-gray-500">Client : {{ $conversation->customer->first_name }} {{ $conversation->customer->last_name }}</p>
+<div class="py-6 px-4 bg-[#F9F8F6] min-h-screen">
+    <div class="max-w-4xl mx-auto">
+        <h1 class="text-2xl font-serif font-bold text-gray-800 mb-6">Messagerie</h1>
+        <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+            @forelse($conversations as $conversation)
+                <a href="{{ route('admin.messages.show', $conversation) }}" class="block p-4 border-b border-gray-100 hover:bg-gray-50 transition {{ $conversation->unread_count > 0 ? 'bg-red-50/30' : '' }}">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="font-semibold text-gray-900">{{ $conversation->customer->first_name }} {{ $conversation->customer->last_name }}</p>
+                            <p class="text-xs text-gray-500">{{ $conversation->subject }}</p>
+                            <p class="text-sm text-gray-600 mt-1 truncate max-w-md">{{ $conversation->messages->first()?->body ?? 'Aucun message' }}</p>
+                        </div>
+                        <span class="text-xs text-gray-400">{{ $conversation->last_message_at ? $conversation->last_message_at->diffForHumans() : '' }}</span>
+                    </div>
+                </a>
+            @empty
+                <p class="p-8 text-center text-gray-500">Aucune conversation.</p>
+            @endforelse
+        </div>
+        <div class="mt-4">{{ $conversations->links() }}</div>
     </div>
-
-    <div class="flex-1 bg-white shadow rounded-lg p-4 overflow-y-auto mb-4 space-y-4">
-        @foreach($conversation->messages as $msg)
-            <div class="flex {{ $msg->sender_role === 'staff' ? 'justify-end' : 'justify-start' }}">
-                <div class="max-w-[80%] p-3 rounded-lg text-sm {{ $msg->sender_role === 'staff' ? 'bg-[#A33B36] text-white' : 'bg-gray-100 text-gray-800' }}">
-                    {{ $msg->body }}
-                    <div class="text-xs mt-1 opacity-70 text-right">{{ $msg->created_at->format('H:i') }}</div>
-                </div>
-            </div>
-        @endforeach
-    </div>
-
-    <form action="{{ route('admin.messages.reply', $conversation) }}" method="POST" class="flex gap-2 items-end">
-        @csrf
-        {{-- LE CHAMP EST MAINTENANT UN TEXTAREA AVEC LE DRAFT PRE-REMPLI --}}
-        <textarea name="body" rows="2" placeholder="Répondre..." class="flex-1 border rounded-lg p-3 focus:ring-[#A33B36] focus:border-[#A33B36] text-sm" required>{{ request('draft') }}</textarea>
-        <button type="submit" class="bg-[#A33B36] text-white px-6 py-3 rounded-lg font-semibold hover:bg-[#8F302C] transition">Envoyer</button>
-    </form>
 </div>
 @endsection

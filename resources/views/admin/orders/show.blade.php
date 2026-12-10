@@ -50,8 +50,8 @@
             <div class="mb-8">
                 <h3 class="font-bold text-gray-700 border-b pb-2 mb-2">Ordonnance</h3>
                 <div class="grid grid-cols-2 gap-4 text-sm mb-4">
-                    <p><span class="text-gray-500">Date :</span> {{ $order->prescription->prescription_date ? $order->prescription->prescription_date->format('d/m/Y') : '-' }}</p>
-                    <p><span class="text-gray-500">Médecin :</span> {{ $order->prescription->doctor_name ?? '-' }}</p>
+                    <p><span class="text-gray-500">Date :</span> {{ $order->prescription?->prescription_date?->format('d/m/Y') ?? '-' }}</p>
+                    <p><span class="text-gray-500">Médecin :</span> {{ $order->prescription?->doctor_name ?? '-' }}</p>
                 </div>
 
                 <div class="overflow-x-auto">

@@ -10,24 +10,40 @@ class AuthenticationTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_login_screen_can_be_rendered(): void
+    public function test_login_redirects_to_phone_login(): void
     {
-        $response = $this->get('/login');
-
-        $response->assertStatus(200);
+        $this->get('/login')->assertRedirect(route('login.phone'));
     }
 
-    public function test_users_can_authenticate_using_the_login_screen(): void
+    public function test_phone_login_screen_can_be_rendered(): void
     {
-        $user = User::factory()->create();
+        $this->get(route('login.phone'))->assertOk();
+    }
+
+    public function test_client_is_redirected_to_client_dashboard_after_login(): void
+    {
+        $user = User::factory()->create(['role' => 'client']);
 
         $response = $this->post('/login', [
             'email' => $user->email,
             'password' => 'password',
         ]);
 
-        $this->assertAuthenticated();
-        $response->assertRedirect(route('dashboard', absolute: false));
+        $this->assertAuthenticatedAs($user);
+        $response->assertRedirect(route('client.dashboard', absolute: false));
+    }
+
+    public function test_admin_is_redirected_to_admin_dashboard_after_login(): void
+    {
+        $user = User::factory()->create(['role' => 'admin']);
+
+        $response = $this->post('/login', [
+            'email' => $user->email,
+            'password' => 'password',
+        ]);
+
+        $this->assertAuthenticatedAs($user);
+        $response->assertRedirect(route('admin.dashboard', absolute: false));
     }
 
     public function test_users_can_not_authenticate_with_invalid_password(): void
