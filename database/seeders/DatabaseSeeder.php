@@ -9,6 +9,12 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
+        // Comptes de démo avec le mot de passe "password" : jamais en production.
+        // Pour le premier compte réel : php artisan shop:create-superadmin
+        if (app()->isProduction()) {
+            throw new \RuntimeException('Seeders de démonstration interdits en production. Utilisez : php artisan shop:create-superadmin');
+        }
+
         // 1. Créer les utilisateurs (admin, superadmin)
         User::firstOrCreate(
             ['email' => 'admin@optique.test'],

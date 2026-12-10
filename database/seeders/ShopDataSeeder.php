@@ -19,6 +19,11 @@ class ShopDataSeeder extends Seeder
 {
     public function run(): void
     {
+        // Données fictives et mots de passe "password" : jamais en production.
+        if (app()->isProduction()) {
+            throw new \RuntimeException('ShopDataSeeder est réservé au développement.');
+        }
+
         // --- 1. Création des comptes (Admin / SuperAdmin / Clients) ---
         User::firstOrCreate(
             ['email' => 'admin@optique.test'],
