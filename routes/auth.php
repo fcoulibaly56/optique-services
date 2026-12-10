@@ -31,7 +31,12 @@ Route::middleware('guest')->group(function () {
 
     // 5. Mot de passe oublié
     Route::get('forgot-password', [\App\Http\Controllers\Auth\PasswordResetLinkController::class, 'create'])->name('password.request');
-    Route::post('forgot-password', [\App\Http\Controllers\Auth\PasswordResetLinkController::class, 'store'])->name('password.email');
+    Route::post('forgot-password', [\App\Http\Controllers\Auth\PasswordResetLinkController::class, 'store'])->name('password.email')->middleware('throttle:5,1');
+
+    // 6. Nouveau mot de passe (lien reçu par e-mail). Le nom 'password.reset' est
+    //    celui qu'utilise la notification ResetPassword de Laravel pour construire le lien.
+    Route::get('reset-password/{token}', [\App\Http\Controllers\Auth\NewPasswordController::class, 'create'])->name('password.reset');
+    Route::post('reset-password', [\App\Http\Controllers\Auth\NewPasswordController::class, 'store'])->name('password.store')->middleware('throttle:5,1');
 });
 
 // --- ROUTES PROTÉGÉES (Utilisateurs connectés) ---
