@@ -12,9 +12,18 @@ return new class extends Migration
         // ---------------------------------------------------------
         // 1. PASSAGE TEMPORAIRE EN VARCHAR POUR PERMETTRE LES UPDATES
         // ---------------------------------------------------------
-        DB::statement("ALTER TABLE orders MODIFY COLUMN status VARCHAR(255) NOT NULL DEFAULT 'received'");
-        DB::statement("ALTER TABLE prescriptions MODIFY COLUMN status VARCHAR(255) NOT NULL DEFAULT 'pending'");
-        DB::statement("ALTER TABLE appointments MODIFY COLUMN status VARCHAR(255) NOT NULL DEFAULT 'pending'");
+        $isMysql = DB::getDriverName() === 'mysql';
+
+        if ($isMysql) {
+            DB::statement("ALTER TABLE orders MODIFY COLUMN status VARCHAR(255) NOT NULL DEFAULT 'received'");
+            DB::statement("ALTER TABLE prescriptions MODIFY COLUMN status VARCHAR(255) NOT NULL DEFAULT 'pending'");
+            DB::statement("ALTER TABLE appointments MODIFY COLUMN status VARCHAR(255) NOT NULL DEFAULT 'pending'");
+        } else {
+            // SQLite (tests) : équivalent portable ; les colonnes restent en VARCHAR (pas d'ENUM en SQLite).
+            Schema::table('orders', fn (Blueprint $t) => $t->string('status')->default('recue')->change());
+            Schema::table('prescriptions', fn (Blueprint $t) => $t->string('status')->default('en_attente')->change());
+            Schema::table('appointments', fn (Blueprint $t) => $t->string('status')->default('en_attente')->change());
+        }
 
         // ---------------------------------------------------------
         // 2. TRADUCTION DES DONNÉES EXISTANTES
@@ -42,9 +51,11 @@ return new class extends Migration
         // ---------------------------------------------------------
         // 3. RETOUR EN ENUM PROPRE AVEC LES STATUTS FRANÇAIS
         // ---------------------------------------------------------
-        DB::statement("ALTER TABLE orders MODIFY COLUMN status ENUM('recue', 'ordonnance_validee', 'en_production', 'prete', 'livree', 'annulee') NOT NULL DEFAULT 'recue'");
-        DB::statement("ALTER TABLE prescriptions MODIFY COLUMN status ENUM('en_attente', 'validee', 'rejetee') NOT NULL DEFAULT 'en_attente'");
-        DB::statement("ALTER TABLE appointments MODIFY COLUMN status ENUM('en_attente', 'confirme', 'termine', 'annule', 'deplace') NOT NULL DEFAULT 'en_attente'");
+        if ($isMysql) {
+            DB::statement("ALTER TABLE orders MODIFY COLUMN status ENUM('recue', 'ordonnance_validee', 'en_production', 'prete', 'livree', 'annulee') NOT NULL DEFAULT 'recue'");
+            DB::statement("ALTER TABLE prescriptions MODIFY COLUMN status ENUM('en_attente', 'validee', 'rejetee') NOT NULL DEFAULT 'en_attente'");
+            DB::statement("ALTER TABLE appointments MODIFY COLUMN status ENUM('en_attente', 'confirme', 'termine', 'annule', 'deplace') NOT NULL DEFAULT 'en_attente'");
+        }
 
         // ---------------------------------------------------------
         // 4. AJOUT DES NOUVEAUX CHAMPS

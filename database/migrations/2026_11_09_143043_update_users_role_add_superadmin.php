@@ -13,10 +13,18 @@ return new class extends Migration
    // Dans le fichier de migration
 public function up()
 {
-    DB::statement("ALTER TABLE users MODIFY COLUMN role ENUM('client', 'opticien', 'admin', 'superadmin') DEFAULT 'client'");
+    if (DB::getDriverName() === 'mysql') {
+        DB::statement("ALTER TABLE users MODIFY COLUMN role ENUM('client', 'opticien', 'admin', 'superadmin') DEFAULT 'client'");
+        return;
+    }
+
+    // SQLite (tests) : MODIFY n'existe pas ; on retire la contrainte CHECK de l'enum.
+    Schema::table('users', fn (Blueprint $table) => $table->string('role')->default('client')->change());
 }
 public function down()
 {
-    DB::statement("ALTER TABLE users MODIFY COLUMN role ENUM('client', 'opticien', 'admin') DEFAULT 'client'");
+    if (DB::getDriverName() === 'mysql') {
+        DB::statement("ALTER TABLE users MODIFY COLUMN role ENUM('client', 'opticien', 'admin') DEFAULT 'client'");
+    }
 }
 };

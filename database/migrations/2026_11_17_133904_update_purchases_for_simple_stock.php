@@ -10,7 +10,11 @@ return new class extends Migration
     public function up(): void
     {
         // 1. On passe le status en VARCHAR pour ne plus jamais avoir de problème de ENUM
-        DB::statement("ALTER TABLE orders MODIFY COLUMN status VARCHAR(255) NOT NULL DEFAULT 'en_cours'");
+        if (DB::getDriverName() === 'mysql') {
+            DB::statement("ALTER TABLE orders MODIFY COLUMN status VARCHAR(255) NOT NULL DEFAULT 'en_cours'");
+        } else {
+            Schema::table('orders', fn (Blueprint $t) => $t->string('status')->default('en_cours')->change());
+        }
 
         // 2. Ajout des nouveaux champs (sécurisé)
         Schema::table('orders', function (Blueprint $table) {
