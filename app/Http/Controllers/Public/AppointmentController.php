@@ -7,6 +7,7 @@ use App\Models\Appointment;
 use App\Models\Customer;
 use App\Models\Prescription;
 use App\Models\Product;
+use App\Support\PhoneNumber;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -51,12 +52,9 @@ class AppointmentController extends Controller
             'max'                 => 'Ce champ est trop long.',
         ]);
 
-        $phone = preg_replace('/\D+/', '', $validated['phone']);
-        if (strlen($phone) === 11 && str_starts_with($phone, '223')) {
-            $phone = substr($phone, 3);
-        }
-        if (strlen($phone) < 8) {
-            return back()->withErrors(['phone' => 'Le numéro doit contenir au moins 8 chiffres.'])->withInput();
+        $phone = PhoneNumber::normalize($validated['phone']);
+        if (! $phone) {
+            return back()->withErrors(['phone' => 'Entrez un numéro malien valide (8 chiffres).'])->withInput();
         }
 
         $date = Carbon::parse($validated['date']);
@@ -110,13 +108,15 @@ class AppointmentController extends Controller
             'guest_name'   => $fullName,
             'guest_phone'  => $phone,
             'guest_email'  => $validated['email'] ?? null,
-            'status'       => 'pending',
+            'status'       => 'en_attente', // statut du RDV (≠ ordonnance, qui reste 'pending')
             'comment'      => $comment,
         ]);
 
         // Stocker l'ordonnance si fournie
         if ($request->hasFile('prescription') && $request->file('prescription')->isValid()) {
             $file = $request->file('prescription');
+            // Données de santé : disque privé (storage/app/private), jamais accessible par URL directe.
+            // Le fichier n'est lisible que via la route admin.prescriptions.file (réservée à l'équipe).
             $path = $file->store('prescriptions', 'local');
 
             Prescription::create([

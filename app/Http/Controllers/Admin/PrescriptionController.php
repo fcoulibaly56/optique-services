@@ -50,21 +50,27 @@ class PrescriptionController extends Controller
         return view('admin.prescriptions.show', compact('prescription'));
     }
 
-    // AFFICHAGE DU PDF DIRECTEMENT DANS LE NAVIGATEUR
-         // Affichage du fichier dans le navigateur (disque PRIVÉ)
-         public function file(Prescription $prescription)
+    // AFFICHAGE DU FICHIER DIRECTEMENT DANS LE NAVIGATEUR (équipe uniquement)
+    public function file(Prescription $prescription)
     {
-        abort_unless(Storage::disk('local')->exists($prescription->file_key), 404, 'Fichier introuvable sur le serveur.');
+        // Disque privé en priorité ; "public" seulement pour les anciens fichiers pas encore migrés
+        // (commande : php artisan prescriptions:make-private).
+        $disk = collect(['local', 'public'])
+            ->first(fn ($d) => $prescription->file_key && Storage::disk($d)->exists($prescription->file_key));
 
-        $safeName = \Illuminate\Support\Str::of((string) $prescription->original_name)
-            ->ascii()
-            ->replaceMatches('/[^A-Za-z0-9._-]/', '_');
+        abort_unless($disk, 404, 'Fichier introuvable sur le serveur.');
 
-        return response()->file(Storage::disk('local')->path($prescription->file_key), [
-            'Content-Type'           => $prescription->mime_type ?: 'application/octet-stream',
-            'Content-Disposition'    => 'inline; filename="' . $safeName . '"',
-            'X-Content-Type-Options' => 'nosniff',
-        ]);
+        // Storage::response() échappe correctement le nom du fichier dans l'en-tête HTTP.
+        return Storage::disk($disk)->response(
+            $prescription->file_key,
+            $prescription->original_name,
+            [
+                'Content-Type'           => $prescription->mime_type ?: 'application/octet-stream',
+                'X-Content-Type-Options' => 'nosniff',
+                'Cache-Control'          => 'private, no-store',
+            ],
+            'inline'
+        );
     }
 
     public function validatePrescription(Request $request, Prescription $prescription)
