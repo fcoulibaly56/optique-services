@@ -110,14 +110,14 @@ class AppointmentController extends Controller
             'guest_name'   => $fullName,
             'guest_phone'  => $phone,
             'guest_email'  => $validated['email'] ?? null,
-            'status'       => 'en_attente',
+            'status'       => 'pending',
             'comment'      => $comment,
         ]);
 
         // Stocker l'ordonnance si fournie
         if ($request->hasFile('prescription') && $request->file('prescription')->isValid()) {
             $file = $request->file('prescription');
-            $path = $file->store('prescriptions', 'public');
+            $path = $file->store('prescriptions', 'local');
 
             Prescription::create([
                 'customer_id'       => $customer->id,
@@ -126,7 +126,7 @@ class AppointmentController extends Controller
                 'original_name'     => $file->getClientOriginalName(),
                 'mime_type'         => $file->getMimeType(),
                 'size'              => $file->getSize(),
-                'status'            => 'en_attente',
+                'status'            => 'pending',
                 'prescription_date' => $requestedAt->toDateString(),
                 'notes'             => 'Ordonnance téléversée via le formulaire public de RDV.',
             ]);

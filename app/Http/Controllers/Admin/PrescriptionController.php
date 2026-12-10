@@ -51,17 +51,18 @@ class PrescriptionController extends Controller
     }
 
     // AFFICHAGE DU PDF DIRECTEMENT DANS LE NAVIGATEUR
-    public function file(Prescription $prescription)
+         // Affichage du fichier dans le navigateur (disque PRIVÉ)
+         public function file(Prescription $prescription)
     {
-        $path = Storage::disk('public')->path($prescription->file_key);
+        abort_unless(Storage::disk('local')->exists($prescription->file_key), 404, 'Fichier introuvable sur le serveur.');
 
-        if (!file_exists($path)) {
-            abort(404, 'Fichier introuvable sur le serveur.');
-        }
+        $safeName = \Illuminate\Support\Str::of((string) $prescription->original_name)
+            ->ascii()
+            ->replaceMatches('/[^A-Za-z0-9._-]/', '_');
 
-        return response()->file($path, [
-            'Content-Type'        => $prescription->mime_type ?: 'application/octet-stream',
-            'Content-Disposition' => 'inline; filename="' . $prescription->original_name . '"',
+        return response()->file(Storage::disk('local')->path($prescription->file_key), [
+            'Content-Type'           => $prescription->mime_type ?: 'application/octet-stream',
+            'Content-Disposition'    => 'inline; filename="' . $safeName . '"',
             'X-Content-Type-Options' => 'nosniff',
         ]);
     }

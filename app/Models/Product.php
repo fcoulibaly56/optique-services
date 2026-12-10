@@ -14,18 +14,14 @@ class Product extends Model
         'category_id', 'name', 'reference', 'reference_normalisee', 'slug',
         'description', 'image_path', 'brand', 'material', 'size', 'price',
         'price_mode', 'stock', 'is_visible', 'is_available',
-        'sku', 'color', 'gender', 'compare_price', 'stock_alert_threshold',
-        'is_featured', 'published_at',
+        'sku', 'color', 'gender', 'stock_alert_threshold',
     ];
 
     protected $casts = [
         'price'                 => 'decimal:2',
-        'compare_price'         => 'decimal:2',
         'is_visible'            => 'bool',
         'is_available'          => 'bool',
-        'is_featured'           => 'bool',
         'stock_alert_threshold' => 'int',
-        'published_at'          => 'datetime',
     ];
 
     // ---------------------------------------------------------

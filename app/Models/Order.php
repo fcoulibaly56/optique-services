@@ -12,8 +12,8 @@ class Order extends Model {
         'customer_id', 'reference', 'status', 'frame_reference', 'frame_price',
         'lens_price', 'total_amount', 'discount', 'insurance_coverage', 'net_to_pay',
         'deposit_amount', 'remaining_amount', 'payment_method', 'payment_status',
-        'delivery_date', 'renewal_date', 'renewal_adjustment_note', 'created_by','channel',
-        'insurance_id', 'is_pfc', 'prescription_id', 'frame_product_id' // Modifié ici
+        'delivery_date', 'renewal_date', 'renewal_adjustment_note', 'created_by',
+        'insurance_id', 'is_pfc', 'prescription_id', 'frame_product_id'
     ];
 
     protected $casts = [

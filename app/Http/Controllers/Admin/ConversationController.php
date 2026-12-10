@@ -16,23 +16,21 @@ class ConversationController extends Controller
         return view('admin.messages.index', compact('conversations'));
     }
         // NOUVELLE MÉTHODE : Trouver ou créer une conversation avec un client
-    public function start(Request $request)
+         public function start(Request $request)
     {
-        $customerId = $request->input('customer_id');
-        if (!$customerId) {
-            return redirect()->route('admin.messages.index');
-        }
+        $data = $request->validate([
+            'customer_id' => ['required', 'integer', 'exists:customers,id'],
+            'draft'       => ['nullable', 'string', 'max:1000'],
+        ]);
 
-        // On cherche une conversation existante ou on en crée une nouvelle
         $conversation = Conversation::firstOrCreate(
-            ['customer_id' => $customerId],
-            ['last_message_at' => now()]
+            ['customer_id' => $data['customer_id']],
+            ['subject' => "Échange avec l'équipe", 'last_message_at' => now()]
         );
 
-        // On redirige vers la conversation en passant le brouillon (draft) dans l'URL
         return redirect()->route('admin.messages.show', [
             'conversation' => $conversation->id,
-            'draft' => $request->input('draft')
+            'draft'        => $request->input('draft'),
         ]);
     }
 
